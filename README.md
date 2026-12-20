@@ -1,5 +1,7 @@
 # Hover: o Jarvis aberto que faz o que o Skydive faz (kit grátis do INEMA)
 
+[![Hover: o Jarvis aberto que faz o que o Skydive faz](guia/assets/banner.jpg)](https://inematds.github.io/hover/guia/)
+
 **🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
 
 ## O que é

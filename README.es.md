@@ -1,5 +1,7 @@
 # Hover: el Jarvis de código abierto que hace lo mismo que Skydive (kit gratis de INEMA)
 
+[![Hover: el Jarvis de código abierto que hace lo mismo que Skydive](guia/assets/banner-es.jpg)](https://inematds.github.io/hover/guia/es/)
+
 **🇧🇷 [Português](README.md) · 🇺🇸 [English](README.en.md) · 🇪🇸 [Español](README.es.md)**
 
 ## Qué es
@@ -32,7 +34,7 @@ Este repositorio incluye:
 
 ## 📖 Guía de uso
 
-Guía completa: **https://inematds.github.io/hover/guia/**
+Guía completa: **https://inematds.github.io/hover/guia/es/**
 
 Construir desde cero: [PLAYBOOK.md](PLAYBOOK.md)
 

@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hover — o Jarvis aberto que faz o que o Skydive faz. A gente leu o código</title>
+<meta name="description" content="O Hover vê a tela, clica e digita como o Skydive, com a assinatura que você já tem. Lemos o código e comparamos com o Skydive e 5 abertos. Kit grátis.">
+<meta property="og:title" content="Hover: o Jarvis aberto que faz o que o Skydive faz. A gente leu o código.">
+<meta property="og:description" content="Recursos, freios, o que sai do computador e a comparação com 5 abertos. Grátis no inema.club.">
+<meta property="og:image" content="https://inematds.github.io/hover/guia/assets/banner.jpg">
+<link rel="alternate" hreflang="pt-BR" href="https://inematds.github.io/hover/guia/">
+<link rel="alternate" hreflang="en" href="https://inematds.github.io/hover/guia/en/">
+<link rel="alternate" hreflang="es" href="https://inematds.github.io/hover/guia/es/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c10; --bg2:#14141b; --card:#16161e; --line:#272730; --dash:#4b4b5a;
+    --txt:#e9e9ee; --mut:#9a9aa6;
+    --fill:#FACC15; --tinta:#1a1206; --amb-t:#FACC15; --amb:#FACC15;
+    --link:#FACC15; --foco:#FACC15; --dica:#16161e; --dica-b:#FACC15;
+    --sky:#38bdf8; --pro:#cbd5e1; --azul:#3B9EFF;
+    --bad:#F0918A; --badbg:#2a1214; --ok:#7CE0C6;
+    color-scheme:dark;
+  }
+  body.light{
+    --bg:#f6f7f9; --bg2:#eceef2; --card:#ffffff; --line:#e1e3ea; --dash:#b4b7c4;
+    --txt:#1a1a22; --mut:#5b5b68;
+    --amb-t:#1a1a22; --amb:#a16207; --link:#854d0e; --foco:#1a1a22;
+    --dica:#FEF9C3; --dica-b:#EAB308;
+    --sky:#0369a1; --pro:#b45309; --azul:#0b63c4;
+    --bad:#A83426; --badbg:#fdecea; --ok:#0E6B55;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+  body{margin:0;background:var(--bg);color:var(--txt);font:400 17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  h1,h2,h3{font-family:Sora,system-ui,sans-serif;margin:0;line-height:1.12;letter-spacing:-.02em}
+  p{margin:0}
+  a{color:var(--link);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  body.light a{text-decoration-color:#FACC15;text-decoration-thickness:3px}
+  :focus-visible{outline:2px solid var(--foco);outline-offset:3px;border-radius:4px}
+  svg{flex:none}
+  code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .col{max-width:760px}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* barra do topo */
+  .topo{border-bottom:1px solid var(--line)}
+  .topo .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+  .topo a{text-decoration:none;font:600 .875rem Sora,sans-serif}
+  .marca{display:inline-flex;align-items:center;gap:7px}
+  .marca .logo{color:var(--amb-t)}
+  .marca .inema{color:var(--sky)} .marca .pro{color:var(--pro)} .marca .sep{color:var(--mut);opacity:.6}
+  .menu{display:flex;gap:4px 18px;flex-wrap:wrap}
+  .menu a{color:var(--mut)} .menu a:hover{color:var(--txt)}
+  .lang{display:inline-flex;gap:2px}
+  .lang a{color:var(--mut);padding:.35em .55em;border-radius:6px}
+  .lang a.on{color:var(--txt);background:var(--bg2)}
+
+  /* TOPO */
+  .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"top f2" "bot f1";column-gap:44px;row-gap:26px;align-items:start;padding-top:40px;padding-bottom:56px}
+  .h-top{grid-area:top}.h-bot{grid-area:bot;align-self:start}
+  .marcao{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:16px}
+  .marcao .nm{font:800 clamp(2rem,4.4vw,2.9rem)/1 Sora,sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--azul)}
+  .marcao .esp{font:800 clamp(.95rem,1.7vw,1.15rem)/1.25 Sora,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--amb-t)}
+  body.light .marcao .esp{background:linear-gradient(transparent 55%,#FACC15 55%);padding:0 .2em}
+  .manchete{display:block;font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:800;line-height:1.08;letter-spacing:-.03em}
+  .manchete .l{display:block;text-wrap:balance}
+  .manchete em{font-style:normal;color:var(--amb-t)}
+  body.light .manchete em{background:linear-gradient(transparent 62%,#FACC15 62%)}
+  .lead{font-size:clamp(1.05rem,1.45vw,1.18rem);line-height:1.55;margin-top:18px;max-width:34em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:50px;padding:.7em 1.3em;border-radius:10px;border:1px solid var(--fill);background:var(--fill);color:var(--tinta);font:800 1rem Sora,sans-serif;text-decoration:none;cursor:pointer}
+  body.light a.btn{text-decoration:none}
+  .btn svg{width:18px;height:18px}
+  .btn.ghost{background:transparent;color:var(--txt);border-color:var(--line);font-weight:600}
+  .btn:hover{filter:brightness(1.07)} .btn.ghost:hover{border-color:var(--mut);filter:none}
+  .fatos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:8px;font-size:.97rem}
+  .fatos li{display:flex;gap:10px;align-items:flex-start}
+  .fatos svg{width:18px;height:18px;margin-top:.22em}
+  .hero .f1,.hero .f2{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);align-self:start}
+  .hero .f2{grid-area:f2}.hero .f1{grid-area:f1}
+  .hero .f1 img,.hero .f2 img{display:block;width:100%;height:auto}
+  .hero .f1 img{aspect-ratio:16/9;object-fit:cover}
+
+  /* seções */
+  section{padding:68px 0;border-top:1px solid var(--line)}
+  h2{font-size:clamp(1.6rem,3.5vw,2.3rem);font-weight:800;text-wrap:balance}
+  .sub{color:var(--mut);margin-top:12px;max-width:40em}
+  .kicker{font:800 clamp(1.35rem,2.6vw,1.75rem)/1.1 Sora,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--amb-t);margin-bottom:14px;padding-bottom:12px;border-bottom:3px solid var(--fill);display:inline-block}
+  .frase{font-size:clamp(1.1rem,1.6vw,1.25rem);line-height:1.6}
+  .tres-j{margin:16px 0;padding-left:1.2em;display:grid;gap:8px;font-size:1.05rem}
+  .tres-j b{color:var(--amb-t)}
+  .mut{color:var(--mut);font-size:.97rem}
+  .analogia{margin-top:22px;background:var(--dica);border:1px solid var(--line);border-left:4px solid var(--dica-b);border-radius:10px;padding:14px 18px;max-width:52em}
+  .analogia b{font-family:Sora,sans-serif;font-weight:600}
+  .largo{margin:28px 0 0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+  .largo img{display:block;width:100%;height:auto}
+  .largo.topo-sec{margin:0}
+  .risco{border:0;border-top:1px solid var(--line);margin:44px 0 40px}
+
+  /* o que é: as duas letras */
+  .gemeas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;max-width:640px}
+  .gemea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center}
+  .gemea.f{border-color:var(--bad);background:var(--badbg)}
+  .gemea .letra{font:700 4.2rem/1.1 "JetBrains Mono",monospace}
+  .gemea .cod{font:700 1rem "JetBrains Mono",monospace;margin-top:6px}
+  .gemea .rot{font:600 .78rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:6px}
+  .gemea.f .rot{color:var(--bad)}
+  .exemplo{display:inline-block;font:700 .72rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:var(--fill);color:var(--tinta);border-radius:999px;padding:.25em .7em;margin-left:.4em;vertical-align:middle}
+
+  /* públicos */
+  .publicos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+  .pub{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+  .quem-img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}
+  .pub h3{font-size:1.15rem;font-weight:800;margin:16px 18px 8px}
+  .pub p{margin:0 18px;color:var(--mut);font-size:.97rem}
+  .pub .usa{margin:auto 18px 18px;padding-top:12px;color:var(--txt);font-size:.9rem}
+  .pub .usa b{color:var(--amb-t)}
+
+  /* passos */
+  .passos{margin-top:34px;display:grid;gap:16px;max-width:860px}
+  .passo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .passo header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .n{flex:none;width:46px;height:46px;border-radius:12px;background:var(--fill);color:var(--tinta);font:800 1.4rem/46px Sora,sans-serif;text-align:center}
+  .passo h3{font-size:clamp(1.2rem,2.2vw,1.45rem);font-weight:800}
+  .quem{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+  .tag{display:inline-block;justify-self:start;margin-top:.15em;font:600 .75rem/1 Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:.5em .65em;border-radius:6px;border:1px solid var(--dash);color:var(--txt);white-space:nowrap}
+  .tag.prog{background:var(--fill);border-color:var(--fill);color:var(--tinta)}
+  .tag.ia{background:var(--txt);border-color:var(--txt);color:var(--bg)}
+  .porque{border-top:1px solid var(--line);padding-top:12px;color:var(--mut);font-size:.97rem}
+  .porque span{font:600 .75rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--txt);margin-right:.6em}
+
+  /* as 3 respostas: faixa com animação à esquerda */
+  .jeitos-l{display:grid;gap:40px;margin-top:32px}
+  .jeito-l{display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start;padding-bottom:40px;border-bottom:1px solid var(--line)}
+  .jl-txt{display:flex;flex-direction:column;gap:12px}
+  .jl-txt .num{font:600 .8rem Sora,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .jl-txt h3{font-size:1.5rem;font-weight:800}
+  .jl-txt .bom{font-weight:600}
+  .jl-txt .analogia{margin-top:4px}
+  .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .chips li{font:600 .78rem Inter,sans-serif;padding:.35em .6em;border-radius:6px;border:1px solid var(--dash)}
+  .scan{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px 16px}
+  .scan .ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;font:600 .78rem Sora,sans-serif;color:var(--mut)}
+  .scan .ctl button{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:.25em .7em;font:600 .78rem Sora,sans-serif;cursor:pointer}
+  .scan .lbl{font:600 .72rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:10px 0 6px}
+  .letras{display:flex;flex-wrap:wrap;gap:3px}
+  .lt{position:relative;display:flex;flex-direction:column;align-items:center;min-width:26px}
+  .lt .c{display:block;width:100%;text-align:center;font:700 1.35rem/1.6 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;background:var(--card);transition:background .25s,border-color .25s,color .25s}
+  .lt .r{font:600 .62rem/1.2 Sora,sans-serif;color:var(--bad);margin-top:4px;min-height:1.6em;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap}
+  .lt.cur .c{border-color:var(--amb)}
+  .lt.ok .c{color:var(--txt)}
+  .lt.imp .c{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .lt.imp .r{opacity:1}
+  .lt.esp .c{border-color:var(--amb);border-style:dashed}
+  .lt.esp .r{opacity:1;color:var(--mut)}
+  .verdade{font:700 1.05rem "JetBrains Mono",monospace;min-height:1.6em;overflow-wrap:anywhere;opacity:0;transition:opacity .3s}
+  .veredito{margin-top:12px;border-radius:10px;padding:10px 12px;font:700 .95rem Sora,sans-serif;opacity:0;transition:opacity .3s;border:1px solid var(--line)}
+  .veredito.s{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .veredito.a{border-color:var(--amb);border-style:dashed}
+  .veredito.k{border-color:var(--ok);color:var(--ok)}
+  .scan.fim .verdade,.scan.fim .veredito{opacity:1}
+  .tabela-wrap{overflow-x:auto;margin-top:48px;border:1px solid var(--line);border-radius:14px}
+  .tabela{border-collapse:collapse;width:100%;min-width:620px;font-size:.95rem}
+  .tabela th,.tabela td{padding:12px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+  .tabela thead th{border-top:none;font:800 .95rem Sora,sans-serif;background:var(--bg2)}
+  .tabela tbody th{font-weight:600;white-space:nowrap}
+
+  /* questões */
+  .questao{margin-top:36px;padding-top:28px;border-top:1px dashed var(--line)}
+  .questao:first-of-type{border-top:none;padding-top:0}
+  .q-tit{display:flex;align-items:center;gap:14px;font-size:clamp(1.3rem,2.6vw,1.7rem);font-weight:800}
+  .q-tit span{flex:none;width:42px;height:42px;border-radius:12px;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.2rem}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+  .bloco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0}
+  .bloco h3{font-size:1.15rem;font-weight:800;margin-bottom:8px}
+  .bloco p + p{margin-top:12px}
+  .medido{border-left:3px solid var(--fill);padding-left:12px;font-weight:500}
+  .msgs{display:grid;gap:10px;margin-top:6px}
+  .msg{background:#1f2c33;color:#e9edef;border-radius:14px 14px 14px 4px;padding:12px 14px;font-size:.97rem;max-width:30em}
+  .msg u{color:#53bdeb;text-decoration:underline}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+  .lista li:first-child{border-top:none}
+  .lista svg{width:18px;height:18px;margin-top:.28em;color:var(--mut)}
+  .lista.sim svg{color:var(--txt)}
+  .lista strong{font-weight:600;display:block}
+  .lista span{color:var(--mut);font-size:.97rem}
+
+  /* começar */
+  .tres{list-style:none;counter-reset:c;margin:28px 0 0;padding:0;display:grid;gap:12px}
+  .tres li{counter-increment:c;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start}
+  .tres li::before{content:counter(c);width:34px;height:34px;border-radius:10px;border:1px solid var(--dash);font:800 1rem/32px Sora,sans-serif;text-align:center}
+  .tres p{padding-top:.2em}
+  .pedido{margin-top:26px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+  .pedido-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px 12px 18px;border-bottom:1px solid var(--line)}
+  .pedido-barra p{font-size:.95rem;color:var(--mut)}
+  .pedido-barra .btn{min-height:44px;padding:.5em 1.05em}
+  .pedido pre{margin:0;padding:18px;font:400 .9rem/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--txt)}
+  .cartoes3{display:grid;grid-template-columns:1fr;gap:12px;margin-top:22px}
+  .cartoes3 h3{font-size:1.05rem;margin-bottom:6px}
+
+  /* vídeos */
+  .video16{margin-top:26px;position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#000;max-width:860px}
+  .video16 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .videos{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:16px;margin-top:26px}
+  .short{margin:0}
+  .short a{position:relative;display:block;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+  .short img{width:100%;height:100%;object-fit:cover;display:block}
+  .short .play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:var(--fill);color:var(--tinta);display:grid;place-items:center;font-size:1.4rem}
+  .short figcaption{margin-top:10px;font:600 .95rem Sora,sans-serif}
+
+  /* medido */
+  .numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+  .numero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+  .numero b{font:800 2.1rem/1 Sora,sans-serif;color:var(--amb-t)}
+  .numero span{color:var(--mut);font-size:.93rem}
+
+  /* perguntas */
+  .faq{margin-top:26px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 2px;font:600 1.05rem/1.35 Sora,sans-serif}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";flex:none;font:400 1.5rem/1 Inter,sans-serif;color:var(--mut)}
+  .faq details[open] summary::after{content:"\2212"}
+  .faq details p{padding:0 2px 18px;color:var(--mut);max-width:42em}
+
+  .fecho{text-align:center}
+  .fecho h2{max-width:20em;margin:0 auto}
+  .fecho p{margin:16px auto 0;max-width:30em;font-size:1.1rem}
+  .fecho .cta{justify-content:center;margin-top:22px}
+  .tresv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:20px;font-size:.95rem}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mut);font-size:.9rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+  footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+  footer a{color:var(--mut)}
+  footer a.inema{color:var(--sky)}
+  .tema{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:10px;min-height:40px;padding:.4em .9em;font:600 .875rem Sora,sans-serif;cursor:pointer}
+
+  @media (max-width:900px){
+    .hero .wrap{grid-template-columns:1fr;grid-template-areas:"top" "bot" "f2" "f1";gap:28px;padding-top:34px;padding-bottom:48px}
+    .publicos{grid-template-columns:1fr}
+    .jeito-l{grid-template-columns:1fr}
+    .duas{grid-template-columns:1fr}
+    .numeros{grid-template-columns:1fr 1fr}
+    .menu{display:none}
+    section{padding:52px 0}
+  }
+  @media (max-width:480px){
+    .wrap{padding:0 16px}
+    .manchete{font-size:clamp(1.6rem,6.4vw,2.2rem)}
+    .cta .btn{flex:1 1 auto}
+    .passo,.bloco{padding:18px}
+    .quem{grid-template-columns:1fr;gap:7px}
+    .n{width:40px;height:40px;line-height:40px;font-size:1.2rem}
+    .videos{grid-template-columns:1fr 1fr;gap:12px}
+    .numeros{grid-template-columns:1fr}
+    .pedido-barra .btn{width:100%}
+    .gemea .letra{font-size:3.2rem}
+    .lt{min-width:22px}
+    .lt .c{font-size:1.1rem}
+  }
+  @media (max-width:640px){
+    .tabela-wrap{position:relative;background:linear-gradient(to left,rgba(250,204,21,.18),transparent 28px) right/28px 100% no-repeat}
+    .tabela-wrap::before{content:"\2194";position:sticky;left:0;display:block;text-align:right;padding:6px 10px 0;color:var(--amb-t);font:700 1rem Sora,sans-serif}
+  }
+
+  /* cenas (novo-guia.py): base comum; o desenho de cada cena vem do <style> do corpo */
+  .scan [data-at]{opacity:.16;transition:opacity .3s,transform .3s,background .3s,border-color .3s}
+  .scan [data-at].on{opacity:1}
+  .scan .ctl>span{min-width:0}.scan .ctl button{flex:none;min-height:32px}
+  .q-img{margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .q-img img{display:block;width:100%;height:100%;object-fit:cover}
+  .cta .btn{text-align:center}.tresv span{color:var(--mut)}.fonte{font-size:.93rem}
+
+/* só as cenas deste guia */
+.jl-fig{margin:16px 0 0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.jl-fig img{display:block;width:100%;height:auto}
+.jl-fig figcaption{padding:6px 10px}
+.largo figcaption{margin-top:6px}
+.c-cb .cb-hub{display:inline-block;font:800 1rem Sora,sans-serif;padding:8px 16px;border-radius:999px;background:var(--fill);color:var(--tinta);margin:0 0 12px}
+.c-cb .cb-via{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;padding:8px 12px;margin:0 0 8px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;background:var(--card)}
+.c-cb .cb-via.cur{border-left-color:var(--amb)}
+.c-cb .cb-via b{font:700 .9rem Sora,sans-serif}.c-cb .cb-via span{font-size:.9rem;color:var(--mut)}
+.c-cb .cb-fim{margin:10px 0 0;font-weight:700}
+.c-dc .dc-l{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;counter-reset:q}
+.c-dc .dc-l li{counter-increment:q;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.9rem}
+.c-dc .dc-l li span::before{content:counter(q) ". ";font-weight:700;color:var(--amb)}
+.c-dc .dc-l li b{flex:none;font:700 .8rem Sora,sans-serif;padding:3px 8px;border-radius:6px;background:var(--bg2)}
+.c-dc .dc-l li.cur{border-color:var(--amb)}
+.c-dc .dc-fim{margin:0;display:inline-block;font:800 .9rem Sora,sans-serif;padding:7px 12px;border-radius:8px;background:var(--fill);color:var(--tinta)}
+.c-vz .vz-f{max-width:82%;padding:8px 12px;border-radius:12px;margin:0 0 8px;font-size:.92rem;border:1px solid var(--line);background:var(--card)}
+.c-vz .vz-f b{display:block;font:700 .72rem Sora,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+.c-vz .vz-f.hv{margin-left:auto;border-color:var(--sky)}
+.c-vz .vz-f.vc.cur{border-color:var(--amb)}
+.c-vz .vz-fim{margin:8px 0 0;font-weight:700}
+.c-fx .fx-runs{display:flex;gap:8px;margin:0 0 10px}
+.c-fx .fx-r{font:700 .85rem Sora,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.c-fx .fx-r.on{border-color:var(--amb)}
+.c-fx .fx-of{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--bg2);border:1px dashed var(--amb);font-size:.92rem}
+.c-fx .fx-p{margin:0 0 10px;padding-left:1.4em;display:grid;gap:6px}
+.c-fx .fx-p li{border-left:3px solid var(--amb);padding:3px 10px;background:var(--card);border-radius:0 8px 8px 0;font-size:.9rem}
+.c-fx .fx-fim{margin:0;font-weight:700}
+.c-fr .fr-card{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 10px}
+.c-fr .fr-card b{display:block;font:700 .95rem Sora,sans-serif;margin-bottom:8px}
+.c-fr .fr-card small{display:block;margin-top:6px;color:var(--mut)}
+.c-fr .fr-bar{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden;position:relative}
+.c-fr .fr-bar::after{content:"";position:absolute;inset:0;background:var(--amb);transform-origin:left;transform:scaleX(1)}
+.c-fr .fr-card.on .fr-bar::after{animation:fr-conta 4s linear forwards}
+@keyframes fr-conta{to{transform:scaleX(.15)}}
+.c-fr .fr-i{margin:0 0 6px;padding:6px 10px;border-left:3px solid var(--line);font-size:.92rem}
+.c-fr .fr-i.cur{border-left-color:#ef4444}
+.c-fr kbd{font:700 .8rem "JetBrains Mono",monospace;padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg2)}
+.c-ex .ex-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c-ex .ex-t{margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:.88rem;color:var(--mut)}
+.c-ex .ex-t b{display:block;font:700 .92rem Sora,sans-serif;color:var(--txt);margin-bottom:2px}
+.c-ex .ex-t.cur{border-color:var(--amb)}
+.kit-g{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.kit-g figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.kit-g img{display:block;width:100%;height:auto}
+.kit-g figcaption{padding:12px 14px;font-size:.95rem}
+.questao .largo{max-width:640px}
+#resumo .largo{max-width:720px;margin-top:20px}
+@media (prefers-reduced-motion:reduce){.c-fr .fr-card.on .fr-bar::after{animation:none;transform:scaleX(.15)}}
+@media (max-width:700px){.kit-g,.c-ex .ex-g{grid-template-columns:1fr}.c-cb .cb-via{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topo"><div class="wrap">
+  <span class="marca">
+    <a class="logo" href="#top">🛸 Hover</a>
+    <span class="sep" aria-hidden="true">|</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <span class="sep" aria-hidden="true">-</span>
+    <a class="pro" href="https://inema.pro" target="_blank" rel="noopener">PRO</a>
+  </span>
+  <nav class="menu" aria-label="Seções"><a href="#jeitos">Recursos</a><a href="#abertos">Comparação</a><a href="#importantes">Questões</a><a href="#comecar">Na prática</a><a href="#prova">Medido</a></nav>
+  <span class="lang" aria-label="Idioma"><a class="on" aria-current="true" href="./">PT</a><a href="en/">EN</a><a href="es/">ES</a></span>
+</div></div>
+
+<header class="hero" id="top"><div class="wrap">
+<div class="h-top">
+<h1>
+<span class="marcao"><span class="nm">Hover</span> <span class="esp">o Jarvis aberto que faz o que o Skydive faz</span></span><span class="vh">: </span>
+<span class="manchete"><span class="l">Ele vê a tela e clica.</span> <span class="l">Usa a sua assinatura.</span> <span class="l"><em>A gente leu o código.</em></span></span>
+</h1>
+<p class="lead">O Skydive, o modo do ChatGPT que mexe no Mac, custa a partir de 100 dólares por mês. O Hover faz o mesmo tipo de trabalho, é aberto e grátis, e usa o cérebro que você escolher, como a sua assinatura do ChatGPT ou do Claude. Lemos o código dele inteiro e comparamos com o Skydive e com mais 5 abertos.</p>
+</div>
+<figure class="f2"><img alt="Hover: o Skydive aberto, com a sua assinatura" height="788" src="assets/banner.jpg" width="1400"/></figure>
+<div class="h-bot">
+<div class="cta">
+<a class="btn" href="#comecar">Copiar o pedido e começar</a>
+<a class="btn ghost" href="#abertos">Hover × os outros abertos</a>
+</div>
+<ul class="fatos">
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>O app é grátis e aberto (licença MIT). A IA é a que você escolher.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Hoje ele clica só no Mac, e não há instalador pronto: é preciso montar a partir do código.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Só lemos o código e rodamos o kit (66 testes passando em 20/12/2026). Não testamos o Hover num computador.</span></li>
+</ul>
+</div>
+<figure class="f1"><img alt="Barra de comando de vidro flutuando sobre janelas de aplicativos" height="619" src="assets/hero.jpg" width="1100"/></figure>
+</div></header>
+
+<main>
+
+<section id="resumo"><div class="wrap"><div class="col">
+<p class="kicker">Em uma frase</p>
+<p class="frase"><strong>Você quer um assistente que vê a tela, clica e digita por você, sem pagar 100 dólares por mês, e quer saber antes se dá para confiar nele.</strong> Este kit grátis traz:</p>
+<ul class="tres-j">
+<li>o código do Hover (cópia do código aberto do Hover, licença MIT) e a análise dele em português, com o arquivo de onde vem cada fato;</li>
+<li>a comparação com o Skydive e com mais 5 projetos abertos do mesmo tipo;</li>
+<li>seis ferramentas que rodam sem instalar o Hover: comparar, montar, portão, fluxos, teste de voz e raio-x.</li>
+</ul>
+<p class="mut">O kit não instala nem roda o Hover. Ele não tem ligação com o Hover nem com a OpenAI.</p>
+<h2 style="margin-top:44px">O que é o Skydive e o que é o Hover</h2>
+<p class="sub">O Skydive é o modo do ChatGPT para Mac que vê a tela, clica e digita, da OpenAI (lançado em 14/12/2026, só nos planos Pro). O Hover saiu em 18/12/2026: uma barra que flutua por cima dos apps (no Mac, Option+Espaço). Você fala ou digita, ele acha o botão, confere a ação e mostra o que mudou.</p>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th></th><th>Skydive (OpenAI)</th><th>Hover</th></tr></thead>
+<tbody>
+<tr><th>Preço</th><td>plano ChatGPT Pro, a partir de 100 dólares por mês</td><td>app grátis + a IA que você escolher</td></tr>
+<tr><th>Cérebro</th><td>modelo da OpenAI</td><td>a sua assinatura (Codex ou Claude Code), uma chave de API ou um modelo no seu computador</td></tr>
+<tr><th>Conversa</th><td>por texto</td><td>voz que ouve enquanto fala (Fish Audio ou Gemini, pagas por uso)</td></tr>
+<tr><th>Lembra como fez</th><td>não</td><td>fluxos salvos depois de 2 acertos</td></tr>
+<tr><th>Instalador pronto</th><td>sim</td><td>não: você monta a partir do código</td></tr>
+<tr><th>Sistemas</th><td>Mac</td><td>Mac (Windows com código pronto, mas nunca rodou num computador de verdade; no Linux não clica)</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="largo"><img alt="Barra do Hover com o pedido Open Notes, o Codex CLI escolhido e o modo Safety" height="104" loading="lazy" src="assets/oficial-command-bar.jpg" width="848"/><figcaption class="mut fonte">Tela do projeto Hover com dados de exemplo, licença MIT.</figcaption></figure>
+<p class="analogia"><b>Como no dia a dia:</b> o Skydive é o carro com motorista da própria empresa. O Hover é um carro aberto em que você escolhe o motorista: a sua assinatura, uma chave paga ou um modelo no seu computador.</p>
+</div></div></section>
+
+<section id="quem"><div class="wrap">
+<p class="kicker">Para quem</p>
+<h2>É para você se…</h2>
+<div class="publicos">
+<article class="pub"><img alt="Três cabos coloridos trocáveis ligados a um painel" class="quem-img" height="428" loading="lazy" src="assets/img-08-plugues.jpg" width="760"/>
+<h3>Você já paga ChatGPT ou Claude</h3>
+<p>E quer um assistente que clica por você sem assinar outro plano. O Hover chama a sua assinatura pelo Codex ou pelo Claude Code, uma vez por pedido.</p>
+<p class="usa">Usa: o montar e a comparação</p></article>
+<article class="pub"><img alt="Escudo de vidro na frente de um campo de senha" class="quem-img" height="428" loading="lazy" src="assets/img-06-escudo-senha.jpg" width="760"/>
+<h3>Você quer saber o que sai da sua tela</h3>
+<p>Antes de dar acesso ao computador, você quer ver os freios e o que vai para a IA, com o arquivo do código de onde veio cada resposta.</p>
+<p class="usa">Usa: a análise e o raio-x</p></article>
+<article class="pub"><img alt="Seis caixas de vidro coloridas lado a lado" class="quem-img" height="428" loading="lazy" src="assets/img-09-seis-caixas.jpg" width="760"/>
+<h3>Você está em dúvida entre os abertos</h3>
+<p>Saíram várias cópias abertas do Skydive na mesma semana. Você quer saber qual clica no seu computador e o que cada uma faz melhor.</p>
+<p class="usa">Usa: o comparar</p></article>
+</div>
+</div></section>
+
+<section id="passos"><div class="wrap">
+<figure class="largo topo-sec"><img alt="Hover por dentro: cérebro trocável, 5 perguntas por clique, voz, fluxos, freios e a comparação" height="788" loading="lazy" src="assets/banner-grade.jpg" width="1400"/></figure>
+<hr class="risco"/>
+<p class="kicker">Como funciona</p>
+<h2>Do seu pedido ao clique, em 5 passos</h2>
+<p class="sub">Você só faz o primeiro passo e, quando a ação pesa, o último. Codex e Claude Code, citados abaixo, são as versões do ChatGPT e do Claude que trabalham no computador.</p>
+<div class="passos">
+<article class="passo">
+<header><span class="n">1</span><h3>Você pede</h3></header>
+<div class="quem"><span class="tag">Você</span><p>Abre a barra e fala ou digita, por exemplo: "abra as notícias da manhã".</p></div>
+<p class="porque"><span>Por quê</span> Voz e texto usam as mesmas ferramentas e os mesmos freios.</p>
+</article>
+<article class="passo">
+<header><span class="n">2</span><h3>Ele lê a janela, sem foto</h3></header>
+<div class="quem"><span class="tag prog">O programa</span><p>Lê o título da janela, os rótulos dos botões e o texto da tela. A foto da tela (o print) vem desligada no padrão.</p></div>
+<p class="porque"><span>Por quê</span> Rótulo é um texto curto: sai menos coisa do seu computador e a escolha fica mais rápida.</p>
+</article>
+<article class="passo">
+<header><span class="n">3</span><h3>O cérebro planeja</h3></header>
+<div class="quem"><span class="tag ia">A IA</span><p>A IA que você escolheu monta os passos. Pela assinatura, ela é chamada uma vez por pedido, sem ferramentas próprias.</p></div>
+<p class="porque"><span>Por quê</span> O modelo grande só entra para planejar. Escolher o botão fica com uma peça menor.</p>
+</article>
+<article class="passo">
+<header><span class="n">4</span><h3>Cinco perguntas antes do clique</h3></header>
+<div class="quem"><span class="tag ia">A IA</span><p>O Decision 2, um modelo do Google que não escreve, só escolhe, responde 5 perguntas numa chamada só. Sem ele, o cérebro principal faz as mesmas checagens.</p></div>
+<p class="porque"><span>Por quê</span> Escolher entre opções é mais rápido e mais barato que escrever um texto.</p>
+</article>
+<article class="passo">
+<header><span class="n">5</span><h3>Freio, clique e conferência</h3></header>
+<div class="quem"><span class="tag prog">O programa</span><p>Se a ação envia, compra, apaga ou muda um acesso, aparece um cartão. Depois do clique, ele confere e mostra o que mudou.</p></div>
+<div class="quem"><span class="tag">Você</span><p>Você tem 45 segundos para aprovar o cartão. Sem o seu sim, nada acontece.</p></div>
+<p class="porque"><span>Por quê</span> O freio está no código do app (escrito em Rust, uma linguagem de programação), não num pedido para a IA se comportar.</p>
+</article>
+</div>
+<figure class="largo"><img alt="Como um clique é decidido: achar o botão, conferir a ação, verificar o resultado" height="675" loading="lazy" src="assets/oficial-how-a-click-is-decided.jpg" width="1200"/><figcaption class="mut fonte">Achar o botão, conferir a ação, verificar o resultado. Ilustração do projeto Hover, licença MIT.</figcaption></figure>
+</div></section>
+
+<section id="jeitos"><div class="wrap">
+<p class="kicker">Os 6 recursos</p>
+<h2>Seis recursos, cada um conferido no código</h2>
+<p class="sub">Cada animação é um exemplo montado com o que está no código. No fim, o que cada peça precisa.</p>
+<div class="jeitos-l">
+
+<article class="jeito-l">
+<div class="scan c-cb" data-cena="5"><div class="ctl"><span>Três jeitos de ligar o cérebro</span><button data-btn="" type="button">Pausar</button></div>
+<p class="cb-hub">Hover</p>
+<div class="cb-via" data-at="1"><b>Assinatura</b><span>Codex (ChatGPT) ou Claude Code</span></div>
+<div class="cb-via" data-at="2"><b>Chave de API</b><span>OpenAI, Anthropic, Google, OpenRouter</span></div>
+<div class="cb-via" data-at="3"><b>No seu computador</b><span>Ollama ou LM Studio</span></div>
+<p class="cb-fim" data-at="4">Você escolhe um dos três.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Recurso 1</p>
+<h3>Cérebro trocável</h3>
+<p class="bom">Você escolhe qual IA pensa por ele.</p>
+<p>Pela assinatura, ele chama o Codex (do ChatGPT) ou o Claude Code. A chave de API é a senha que liga um app à sua conta de IA, cobrada por uso. O modelo local roda pelo Ollama ou pelo LM Studio, programas que põem uma IA no seu computador; o próprio projeto avisa que modelo pequeno planeja mal.</p>
+<p class="analogia"><b>Como no dia a dia:</b> o mesmo aparelho com três plugues: você escolhe de onde vem a energia.</p>
+</div>
+</article>
+
+<article class="jeito-l">
+<div class="scan c-dc" data-cena="7"><div class="ctl"><span>Exemplo: "marque como lido"</span><button data-btn="" type="button">Pausar</button></div>
+<ol class="dc-l">
+<li data-at="1"><span>Qual botão casa com o pedido?</span><b>"Marcar como lido"</b></li>
+<li data-at="2"><span>Gasta, envia ou muda acesso?</span><b>não</b></li>
+<li data-at="3"><span>Tem ordem escondida na tela?</span><b>não</b></li>
+<li data-at="4"><span>O passo anterior funcionou?</span><b>sim</b></li>
+<li data-at="5"><span>Alvo claro, na janela certa?</span><b>sim</b></li>
+</ol>
+<p class="dc-fim" data-at="6">Uma chamada só → clica</p>
+</div>
+<div class="jl-txt">
+<p class="num">Recurso 2</p>
+<h3>A decisão do clique</h3>
+<p class="bom">Um modelo que só escolhe responde 5 perguntas antes de cada clique.</p>
+<p>É o Decision 2, do Google. Números do próprio projeto, num Mac e numa janela de teste: 144 milissegundos e 0,00014 dólar por chamada. Precisa de chave do Google AI Studio; o código põe teto de 1 dólar por dia. Abrir app e trocar de aba não passam por ele.</p>
+<p class="analogia"><b>Como no dia a dia:</b> o porteiro que marca cinco itens numa ficha antes de abrir, em vez de escrever uma carta.</p>
+</div>
+</article>
+
+<article class="jeito-l">
+<div class="scan c-vz" data-cena="6"><div class="ctl"><span>Exemplo: corrigir no meio da frase</span><button data-btn="" type="button">Pausar</button></div>
+<div class="vz-f vc" data-at="1"><b>Você</b>"Salva um lembrete para amanhã…"</div>
+<div class="vz-f hv" data-at="2"><b>Hover</b>"Certo, amanhã às…"</div>
+<div class="vz-f vc" data-at="3"><b>Você</b>"…não, sexta ao meio-dia."</div>
+<div class="vz-f hv" data-at="4"><b>Hover</b>"Lembrete: sexta, 12h."</div>
+<p class="vz-fim" data-at="5">Ele ouve enquanto fala: dá para interromper.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Recurso 3</p>
+<h3>Voz que ouve enquanto fala</h3>
+<p class="bom">Você interrompe e corrige no meio da frase, como numa ligação.</p>
+<p>Usa o Fish Audio Live 3 ou o Gemini Live Duplex, serviços de voz em tempo real, pagos por uso, com chave. A voz não é transcrita no seu computador: vai para a Fish ou para o Google. Use fone.</p>
+<p class="analogia"><b>Como no dia a dia:</b> telefonema, não troca de áudios: você corta e corrige na hora.</p>
+<figure class="jl-fig"><img alt="Sessão de voz do Hover com medidores do microfone e da resposta" height="793" loading="lazy" src="assets/oficial-voice-workspace.jpg" width="1200"/><figcaption class="mut fonte">Tela do projeto Hover com dados de exemplo, licença MIT.</figcaption></figure>
+</div>
+</article>
+
+<article class="jeito-l">
+<div class="scan c-fx" data-cena="6"><div class="ctl"><span>Exemplo: Notícias da manhã</span><button data-btn="" type="button">Pausar</button></div>
+<div class="fx-runs"><span class="fx-r" data-at="1">1ª vez ✓</span><span class="fx-r" data-at="2">2ª vez ✓</span></div>
+<p class="fx-of" data-at="3">"Deu certo duas vezes. Quer que eu lembre como fiz?"</p>
+<ol class="fx-p" data-at="4"><li>abrir o site</li><li>fechar o aviso</li><li>abrir 5 manchetes</li></ol>
+<p class="fx-fim" data-at="5">A cola guia o plano. Não aprova nada.</p>
+</div>
+<div class="jl-txt">
+<p class="num">Recurso 4</p>
+<h3>Fluxos salvos</h3>
+<p class="bom">Ele lembra como fez uma tarefa que deu certo duas vezes.</p>
+<p>Depois do segundo acerto, ele oferece salvar a cola dos passos, sem os dados que você digitou. A cola orienta o planejador, não aprova ação nenhuma, e o próprio projeto diz que não mediu ganho de velocidade.</p>
+<p class="analogia"><b>Como no dia a dia:</b> a receita na porta da geladeira: lembra a ordem, mas alguém ainda cozinha.</p>
+<figure class="jl-fig"><img alt="Fluxo salvo Notícias da manhã: guardar os passos e atualizar as notícias" height="675" loading="lazy" src="assets/oficial-morning-news.jpg" width="1200"/><figcaption class="mut fonte">Ilustração do projeto Hover, licença MIT.</figcaption></figure>
+</div>
+</article>
+
+<article class="jeito-l">
+<div class="scan c-fr" data-cena="6" data-ms="900"><div class="ctl"><span>Os freios, um por vez</span><button data-btn="" type="button">Pausar</button></div>
+<div class="fr-card" data-at="1"><b>Aprovar envio?</b><span class="fr-bar"></span><small>45 s para você decidir</small></div>
+<p class="fr-i" data-at="2">Você mexeu o mouse → ele pausa</p>
+<p class="fr-i" data-at="3"><kbd>Esc</kbd> <kbd>Esc</kbd> → para tudo e desliga a voz</p>
+<p class="fr-i" data-at="4">Janela anônima e campo de senha → bloqueados</p>
+<p class="fr-i" data-at="5">No máximo 12 passos por pedido</p>
+</div>
+<div class="jl-txt">
+<p class="num">Recurso 5</p>
+<h3>Freios no código</h3>
+<p class="bom">Os freios estão no programa, não num pedido para a IA se comportar.</p>
+<p>No modo Segurança (o padrão), você tem 45 segundos para aprovar envio, compra, exclusão ou mudança de acesso. O modo YOLO pula o cartão para pedido seu, até compra. Pedido de outro programa sempre pergunta. O modelo não tem ferramenta de terminal (a janela de comandos do computador).</p>
+<p class="analogia"><b>Como no dia a dia:</b> o freio de mão: funciona mesmo que o motorista esqueça.</p>
+<figure class="jl-fig"><img alt="Cartão de aprovação de uma transferência de exemplo com Cancelar e Aprovar uma vez" height="226" loading="lazy" src="assets/oficial-approval-card.jpg" width="424"/><figcaption class="mut fonte">O cartão pede para aprovar uma transferência, com Cancelar e Aprovar uma vez. Tela do projeto Hover com dados de exemplo (valor fictício), licença MIT.</figcaption></figure>
+</div>
+</article>
+
+<article class="jeito-l">
+<div class="scan c-ex" data-cena="6"><div class="ctl"><span>O que vem junto</span><button data-btn="" type="button">Pausar</button></div>
+<div class="ex-g">
+<p class="ex-t" data-at="1"><b>Pesquisa</b>pelo Firecrawl, com chave</p>
+<p class="ex-t" data-at="2"><b>Imagens</b>no Studio, com chave do Google</p>
+<p class="ex-t" data-at="3"><b>Gmail e Agenda</b>a sua conta Google</p>
+<p class="ex-t" data-at="4"><b>Ponte MCP</b>Claude Code, Codex, Antigravity</p>
+<p class="ex-t" data-at="5"><b>Extensão</b>procura ordens escondidas na página</p>
+</div>
+</div>
+<div class="jl-txt">
+<p class="num">Recurso 6</p>
+<h3>Pesquisa, imagens, Gmail e outros agentes</h3>
+<p class="bom">Ele faz mais que clicar.</p>
+<p>A pesquisa pelo Firecrawl, um serviço de leitura de páginas da web, traz o texto sem clicar em banner; o Studio, a área de imagens do Hover, cria imagens com um modelo do Google (com chave). A ponte MCP (um jeito padrão de um programa de IA pedir coisas a outro) deixa o Claude Code, o Codex e o Antigravity mandarem tarefas ao Hover, sempre com o seu sim.</p>
+<p class="analogia"><b>Como no dia a dia:</b> o assistente que também pesquisa e atende recado de colega, perguntando antes.</p>
+</div>
+</article>
+</div>
+
+<h3 style="margin-top:40px">As 5 peças e o que cada uma precisa</h3>
+<p class="sub">É o que o montar do kit responde. Com a assinatura, o cérebro não pede chave de API.</p>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th>Peça</th><th>Quem faz</th><th>Precisa de</th><th>Sem ela</th></tr></thead>
+<tbody>
+<tr><th>Cérebro</th><td>Codex ou Claude Code, uma API ou um modelo local</td><td>a sua assinatura (nenhuma chave), ou chave, ou o modelo baixado</td><td>não funciona</td></tr>
+<tr><th>Decisão do clique</th><td>Decision 2 (Google)</td><td>chave do Google AI Studio (teto de 1 dólar por dia no código)</td><td>o cérebro faz as checagens; o modo Segurança pede mais aprovações</td></tr>
+<tr><th>Voz</th><td>Fish Audio Live 3 ou Gemini Live Duplex</td><td>chave, paga por uso</td><td>só texto</td></tr>
+<tr><th>Pesquisa</th><td>Firecrawl</td><td>chave</td><td>desligada</td></tr>
+<tr><th>Imagem</th><td>Studio (Google)</td><td>chave do Google</td><td>desligada</td></tr>
+</tbody>
+</table>
+</div>
+<p class="mut fonte">Entrar com a conta do Google não substitui a chave: ela continua necessária para o Gemini, a voz, a imagem e o Decision 2.</p>
+</div></section>
+
+<section id="abertos"><div class="wrap">
+<p class="kicker">Comparado</p>
+<h2>Hover × Skydive × os 5 abertos</h2>
+<p class="sub">Lemos o código de cada um em 20/12/2026; nenhum foi testado por nós. Voz duplex = ouve enquanto fala; voz local = transcrita no próprio computador. A nota do raio-x, de 0 a 10, mede se dá para conferir o código (licença, testes, freios, para onde manda dados).</p>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th>Projeto</th><th>Mac</th><th>Windows</th><th>Linux</th><th>Assinatura</th><th>Voz duplex</th><th>Voz local</th><th>Fluxos</th><th>MCP</th><th>Nota</th></tr></thead>
+<tbody>
+<tr><th>Skydive (OpenAI)</th><td>sim</td><td>não</td><td>não</td><td>ChatGPT Pro</td><td>não</td><td>não</td><td>não</td><td>não</td><td>—</td></tr>
+<tr><th>Hover</th><td>sim</td><td>parcial</td><td>não</td><td>Codex e Claude</td><td>sim</td><td>não</td><td>sim</td><td>sim</td><td>8</td></tr>
+<tr><th>FreeFall</th><td>sim</td><td>parcial</td><td>parcial</td><td>Codex</td><td>sim</td><td>sim</td><td>sim</td><td>sim</td><td>8</td></tr>
+<tr><th>OpenSky</th><td>sim</td><td>sim</td><td>sim</td><td>Codex</td><td>não</td><td>sim</td><td>sim</td><td>não</td><td>9</td></tr>
+<tr><th>open-skydive (Anil-matcha)</th><td>sim</td><td>parcial</td><td>parcial</td><td>Codex e Claude</td><td>não</td><td>sim</td><td>sim</td><td>sim</td><td>9</td></tr>
+<tr><th>open-skydive (Valen-Team)</th><td>sim</td><td>parcial</td><td>sim</td><td>Codex</td><td>não</td><td>sim</td><td>não</td><td>sim</td><td>7</td></tr>
+<tr><th>open-skydive (Steelman-Labs)</th><td>sim</td><td>não</td><td>não</td><td>não</td><td>não</td><td>sim</td><td>não</td><td>não</td><td>9</td></tr>
+</tbody>
+</table>
+</div>
+<div class="duas" style="margin-top:28px">
+<div class="bloco">
+<h3>Só o Hover tem</h3>
+<ul class="lista sim">
+<li><div><strong>Pesquisa, imagem, Gmail e Agenda</strong><span>no mesmo app que clica.</span></div></li>
+<li><div><strong>Bloqueio de janela anônima ligado de fábrica</strong><span>ele não lê o que você abre no modo anônimo.</span></div></li>
+<li><div><strong>Extensão contra ordens escondidas</strong><span>procura na página texto que tenta mandar na IA.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>O Hover não tem</h3>
+<ul class="lista">
+<li><div><strong>Voz transcrita no computador</strong><span>a voz sempre vai para a Fish ou para o Google.</span></div></li>
+<li><div><strong>Instalador pronto</strong><span>o OpenSky é o único dos abertos com instalador assinado.</span></div></li>
+<li><div><strong>Controle no Linux</strong><span>no Linux, quem clica são o OpenSky e o open-skydive do Valen-Team.</span></div></li>
+</ul>
+</div>
+</div>
+<p class="analogia"><b>Em uma linha:</b> o FreeFall é o mais popular (mais de 30 mil estrelas no GitHub em 20/12/2026), mas manda a tela inteira no padrão. O OpenSky é o único com instalador assinado. O do Valen-Team confere o clique com um segundo modelo, mas manda prints a um serviço do time.</p>
+</div></section>
+
+<section id="kit"><div class="wrap">
+<p class="kicker">O kit</p>
+<h2>O que você roda sem instalar o Hover</h2>
+<p class="sub">São telas reais do kit, que roda em qualquer computador com Python (a linguagem em que ele foi escrito). Os comandos estão no README.</p>
+<div class="kit-g">
+<figure><img alt="Portão do kit: uma ação de pagar recebe PERGUNTAR" height="675" loading="lazy" src="assets/tela-04-cinco-perguntas.jpg" width="1200"/><figcaption><b>Portão das 5 perguntas.</b> Serve para qualquer agente que clica: responde PERMITIR, PERGUNTAR ou BLOQUEAR. Aqui, uma ação de pagar deu PERGUNTAR.</figcaption></figure>
+<figure><img alt="Portão do kit bloqueia texto escondido na página dando ordens" height="675" loading="lazy" src="assets/tela-05-injecao.jpg" width="1200"/><figcaption><b>Ordem escondida na página.</b> Um texto da página tentando mandar na IA deu BLOQUEAR, mesmo no modo YOLO.</figcaption></figure>
+<figure><img alt="Teste de voz do kit: 4 de 5 passaram" height="675" loading="lazy" src="assets/tela-12-teste-voz.jpg" width="1200"/><figcaption><b>Teste de voz sem você.</b> Um agente faz o papel do usuário e o kit confere o gabarito: correção no meio da frase, interrupção, pedido perigoso. No registro de exemplo, 4 de 5 passaram.</figcaption></figure>
+<figure><img alt="Raio-x do Hover: 8 de 10" height="675" loading="lazy" src="assets/tela-01-raiox-hover.jpg" width="1200"/><figcaption><b>Raio-x.</b> Dá nota de 0 a 10 a qualquer repositório de agente antes de instalar. O Hover tirou 8.</figcaption></figure>
+</div>
+<p class="mut fonte">Também no kit: o comparar (quem atende o seu caso), o montar (as 5 peças) e os fluxos (a cola de uma tarefa que deu certo duas vezes, sem guardar senha).</p>
+</div></section>
+
+<section id="importantes"><div class="wrap">
+<p class="kicker">Questões importantes</p>
+<h2>Quatro perguntas antes de instalar</h2>
+
+<div class="questao">
+<h3 class="q-tit"><span>1</span>O que sai do meu computador?</h3>
+<p class="sub">Texto da tela, sim. A foto da tela, só se você ligar.</p>
+<figure class="largo"><img alt="Tela de acesso do Hover: janela anônima protegida e imagens da janela desligadas" height="494" loading="lazy" src="assets/oficial-access.jpg" width="1200"/><figcaption class="mut fonte">Tela do projeto Hover com dados de exemplo, licença MIT.</figcaption></figure>
+<div class="duas">
+<div class="bloco">
+<h3>Vai para a IA que você escolheu</h3>
+<p>O título da janela, os rótulos dos botões e o texto lido da tela. O print vem desligado no padrão. Se o Decision 2 estiver ligado, os rótulos também vão ao Google.</p>
+</div>
+<div class="bloco">
+<h3>Vai para outros, ou fica</h3>
+<p>A voz vai à Fish Audio ou ao Google. Não achamos telemetria (envio de dados de uso) no código. As chaves ficam no Chaveiro do Mac, e senhas na tela viram "[private]" antes do envio.</p>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> é como ditar o que está escrito na tela para alguém ao telefone, sem mandar foto. A pessoa sabe o que está escrito, mas não vê o resto da mesa.</p>
+</div>
+
+<div class="questao">
+<h3 class="q-tit"><span>2</span>Quanto custa de verdade?</h3>
+<p class="sub">O app é grátis. O cérebro pode sair pela assinatura que você já paga. O resto é pago por uso.</p>
+<figure class="largo"><img alt="Tela do montar do kit com a assinatura do Claude: nenhuma chave de API usada" height="675" loading="lazy" src="assets/tela-08-cinco-pecas.jpg" width="1200"/></figure>
+<div class="duas">
+<div class="bloco">
+<h3>Pela sua assinatura</h3>
+<p>Com o Claude Code ou o Codex, o cérebro usa o plano que você já paga, sem chave de API. É o caso da tela acima, montada com a assinatura do Claude.</p>
+</div>
+<div class="bloco">
+<h3>Pago por uso, com chave</h3>
+<p>A voz (Fish ou Gemini), o Decision 2 (com teto de 1 dólar por dia no código), a pesquisa do Firecrawl e as imagens do Studio.</p>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> o celular que você ganha de presente: o aparelho não custa nada, o plano de dados sim.</p>
+</div>
+
+<div class="questao">
+<h3 class="q-tit"><span>3</span>Ele funciona no meu computador?</h3>
+<p class="sub">Hoje, ele clica de verdade só no Mac.</p>
+<figure class="largo"><img alt="Três notebooks: um aceso, um pela metade e um apagado" height="428" loading="lazy" src="assets/img-12-plataformas.jpg" width="760"/></figure>
+<div class="duas">
+<div class="bloco">
+<h3>Mac</h3>
+<p>É o sistema verificado pelo projeto.</p>
+</div>
+<div class="bloco">
+<h3>Windows e Linux</h3>
+<p>No Windows, o código está pronto, mas nunca rodou num computador de verdade. No Linux, o app abre e não clica. Se você usa Linux, o comparar do kit mostra quem clica: o OpenSky e o open-skydive do Valen-Team.</p>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> um carro que já saiu da fábrica para uma cidade só. Nas outras, ele ainda está no papel.</p>
+</div>
+
+<div class="questao">
+<h3 class="q-tit"><span>4</span>Quais são os riscos?</h3>
+<p class="sub">Achamos quatro no código, e um modo que pede cuidado.</p>
+<figure class="largo"><img alt="Tela do kit com os riscos achados no código do Hover" height="675" loading="lazy" src="assets/tela-13-riscos.jpg" width="1200"/></figure>
+<div class="duas">
+<div class="bloco">
+<h3>O que achamos</h3>
+<ul class="lista">
+<li><div><strong>Sem instalador assinado</strong><span>você monta a partir do código, com Node e Rust (ferramentas de programação), em uns 10 minutos.</span></div></li>
+<li><div><strong>Permissões fortes</strong><span>Acessibilidade, Gravação de Tela, Input Monitoring e Microfone: as licenças do Mac para um app ver a tela, ler o que você digita, controlar o mouse e o teclado e ouvir você.</span></div></li>
+<li><div><strong>Sem sandbox</strong><span>o app não roda numa área isolada: tem os mesmos poderes da sua conta no computador.</span></div></li>
+<li><div><strong>Código de 2 dias</strong><span>39 alterações registradas em 2 dias, com um mantenedor só. Ninguém de fora revisou ainda.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>O modo que pede cuidado</h3>
+<p>O YOLO pula o cartão de aprovação para pedido seu, inclusive compra. Para começar, o caminho mais prudente é uma conta de teste do computador, no modo Segurança, com a tecla Esc duas vezes como freio.</p>
+</div>
+</div>
+<p class="analogia"><b>Como no dia a dia:</b> deixar alguém novo dirigir o seu carro. Primeiro num estacionamento vazio, com você ao lado e a mão no freio.</p>
+</div>
+</div></section>
+
+<section id="precisa"><div class="wrap">
+<p class="kicker">Antes de instalar</p>
+<h2>O que você precisa ter, e o que o kit não promete</h2>
+<p class="sub"><strong>Para só entender, basta ler.</strong> A análise e a comparação estão no repositório, em português.</p>
+<div class="duas">
+<div class="bloco">
+<h3>Você precisa de</h3>
+<ul class="lista sim">
+<li><div><strong>Para o kit: um computador com Python 3.10 ou mais novo.</strong><span>Mac, Windows ou Linux. O kit não instala nada e não baixa nada.</span></div></li>
+<li><div><strong>O Claude Code ou o Codex, para o jeito mais fácil.</strong><span>São IAs que mexem em arquivos e rodam programas no seu computador, sempre pedindo licença. Elas rodam o kit por você.</span></div></li>
+<li><div><strong>Para usar o Hover: um Mac.</strong><span>E uma assinatura do ChatGPT ou do Claude, uma chave de API ou um modelo no computador.</span></div></li>
+</ul>
+</div>
+<div class="bloco">
+<h3>O kit não promete</h3>
+<ul class="lista">
+<li><div><strong>Que o Hover é confiável.</strong><span>O raio-x mede se dá para conferir o código, não o que o programa vai fazer no seu computador.</span></div></li>
+<li><div><strong>Que o fluxo salvo deixa tudo mais rápido.</strong><span>O próprio projeto não mediu esse ganho.</span></div></li>
+<li><div><strong>Que o Hover clica no Windows ou no Linux.</strong><span>Hoje, só no Mac.</span></div></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section id="comecar"><div class="wrap"><div class="col">
+<p class="kicker">Na prática</p>
+<h2>Para começar, cole este pedido na sua IA</h2>
+<ol class="tres">
+<li><p>Abra o Claude Code ou o Codex numa pasta sua. Eles fazem parte dos planos pagos do Claude e do ChatGPT e se instalam pelos sites da Anthropic e da OpenAI. Sem eles, comece só lendo a análise (link abaixo).</p></li>
+<li><p>Cole o pedido. A IA lê o kit e explica, em linguagem simples, o que o Hover faz, o que sai do computador, quanto custa e os riscos. Antes, ela pergunta qual é o seu computador e qual assinatura você tem.</p></li>
+<li><p>Diga sim para ela rodar o comparar e o montar com as suas respostas. Só depois, se quiser, ela guia a montagem do Hover no Mac, um passo por vez.</p></li>
+</ol>
+<div class="pedido">
+<div class="pedido-barra">
+<p>O texto é para a IA. Você não precisa entender, só copiar.</p>
+<button class="btn" id="copiar" type="button">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copiar o pedido</span></button>
+</div>
+<pre id="pedidoTxt">Leia o repositório https://github.com/inematds/hover (o README, o ANALISE.md, o COMPARACAO.md e a pasta kit). Me explique em linguagem simples o que o Hover faz, como ele decide cada clique, o que sai do meu computador, quanto custa e os riscos. Não instale nada antes do meu sim. Primeiro me pergunte: qual é o meu computador (Mac, Windows ou Linux), se eu tenho assinatura do ChatGPT ou do Claude, se eu aceito pagar API e se eu quero que nada da tela saia do computador. Baixe o repositório numa pasta minha, rode os testes do kit e me mostre que passaram. Rode "python3 -m kit comparar" e "python3 -m kit montar" com as minhas respostas e me explique o resultado. Só depois, com o meu sim, me guie para compilar o Hover a partir da pasta app/, um passo por vez, numa conta de teste do computador, no modo Segurança e com a tecla Esc duas vezes como freio.</pre>
+</div>
+<span aria-live="polite" class="vh" id="aviso" role="status"></span>
+<div class="cartoes3">
+<div class="bloco"><h3>Quer só entender, sem instalar?</h3><p class="mut">Leia a <a href="https://github.com/inematds/hover/blob/main/ANALISE.md" target="_blank" rel="noopener">análise do código</a> e a <a href="https://github.com/inematds/hover/blob/main/COMPARACAO.md" target="_blank" rel="noopener">comparação</a>.</p></div>
+<div class="bloco"><h3>Onde baixar?</h3><p class="mut">O Hover não tem instalador pronto: ele é montado a partir do código, que está na pasta app/. O repositório é <a href="https://github.com/inematds/hover" target="_blank" rel="noopener">github.com/inematds/hover</a>.</p></div>
+<div class="bloco"><h3>É técnico?</h3><p class="mut">Os comandos, os 9 passos do processo e os arquivos estão no <a href="https://github.com/inematds/hover/blob/main/README.md" target="_blank" rel="noopener">README</a>. Para montar do zero, veja o <a href="https://github.com/inematds/hover/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook</a>.</p></div>
+</div>
+</div></div></section>
+
+<section id="video" data-gv-secao hidden><div class="wrap">
+<p class="kicker">Vídeos</p>
+<h2>Veja o projeto em vídeo</h2>
+<!-- VIDEOS:INICIO (gerado por guia-videos; não editar à mão) -->
+<!-- VIDEOS:FIM -->
+</div></section>
+
+<section id="prova"><div class="wrap">
+<p class="kicker">Medido</p>
+<h2>Os números, com quem mediu</h2>
+<div class="numeros">
+<div class="numero"><b>66 de 66</b><span>testes do kit passando, rodados por nós em 20/12/2026.</span></div>
+<div class="numero"><b>8 de 10</b><span>nota do Hover no raio-x do kit (mede se dá para conferir o código), em 20/12/2026.</span></div>
+<div class="numero"><b>57 de 60</b><span>pedidos entendidos com o Decision 2, contra 26 só com regras locais. Número do próprio projeto.</span></div>
+<div class="numero"><b>0,39 s</b><span>para um clique com o Decision 2, contra 4,7 s com o modelo principal. Número do próprio projeto, num Mac e numa janela de teste.</span></div>
+</div>
+<p class="sub fonte">Fontes: a análise do código (ANALISE.md) e a documentação do Hover 0.8.10, licença MIT. Os números do Decision 2 não foram medidos por nós.</p>
+</div></section>
+
+<section id="perguntas"><div class="wrap"><div class="col">
+<p class="kicker">Perguntas</p>
+<h2>Perguntas antes de começar</h2>
+<div class="faq">
+<details><summary>Vocês testaram o Hover?</summary><p>Não. Lemos o código, arquivo por arquivo, e rodamos o kit. Não instalamos o Hover nem o Skydive num computador.</p></details>
+<details><summary>O Hover é da OpenAI?</summary><p>Não. É um projeto aberto, de outro autor, que faz o mesmo tipo de trabalho do Skydive. A pasta app/ deste repositório é uma cópia do código aberto do Hover, licença MIT.</p></details>
+<details><summary>Preciso programar?</summary><p>Para entender e rodar o kit, não: cole o pedido na sua IA. Para usar o Hover, hoje é preciso montar o app a partir do código no Mac, e a IA pode guiar você, um passo por vez.</p></details>
+<details><summary>O que é o modo YOLO?</summary><p>É o modo que pula o cartão de aprovação para pedido seu, inclusive compra. O padrão é o modo Segurança, que dá 45 segundos para você aprovar.</p></details>
+<details><summary>Posso usar o portão com outro agente?</summary><p>Sim. O portão do kit recebe a ação que um agente quer fazer e responde PERMITIR, PERGUNTAR ou BLOQUEAR. Regras simples não pegam tudo: é um freio a mais, não uma garantia.</p></details>
+</div>
+</div></div></section>
+
+<section class="fecho"><div class="wrap">
+<h2>Você deixaria uma IA clicar no seu computador?</h2>
+<p>O kit hover é grátis no inema.club, direto na internet.</p>
+<div class="cta"><a class="btn" href="#comecar">Copiar o pedido e começar</a></div>
+<p class="tresv"><a href="https://github.com/inematds/hover/blob/main/ANALISE.md" target="_blank" rel="noopener">A análise</a><a href="https://github.com/inematds/hover/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">Construir do zero (playbook)</a><a href="https://github.com/inematds/hover" target="_blank" rel="noopener">O kit no GitHub</a></p>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <nav aria-label="Rodapé">
+    <span>Hover · kit do INEMA</span>
+    <a class="inema" href="https://inema.club" target="_blank" rel="noopener">INEMA.CLUB</a>
+    <a href="https://github.com/inematds/hover" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="tema" id="tema" type="button">Tema claro</button>
+</div></footer>
+<script>
+var T={"temaClaro": "Tema claro", "temaEscuro": "Tema escuro", "copiado": "Copiado", "avisoCopiado": "Pedido copiado.", "selecione": "Selecione o texto e copie", "pausar": "Pausar", "repetir": "Repetir"};
+(function(){
+  var K='hover-theme', b=document.body, t=document.getElementById('tema');
+  function rot(){ t.textContent = b.classList.contains('light') ? T.temaEscuro : T.temaClaro; }
+  try{ if(localStorage.getItem(K)==='light') b.classList.add('light'); }catch(e){}
+  rot();
+  t.addEventListener('click',function(){
+    var l=b.classList.toggle('light'); rot();
+    try{ localStorage.setItem(K, l?'light':'dark'); }catch(e){}
+  });
+
+  var bt=document.getElementById('copiar'), lb=document.getElementById('copiarTxt'),
+      tx=document.getElementById('pedidoTxt'), av=document.getElementById('aviso'), orig=lb.textContent, timer;
+  function ok(){ lb.textContent=T.copiado; av.textContent=T.avisoCopiado; clearTimeout(timer);
+    timer=setTimeout(function(){ lb.textContent=orig; av.textContent=''; },2500); }
+  function falhou(){ lb.textContent=T.selecione; var r=document.createRange(); r.selectNodeContents(tx);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  function direto(){
+    var a=document.createElement('textarea'); a.value=tx.textContent; a.setAttribute('readonly','');
+    a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select();
+    var feito=false; try{ feito=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(a); return feito;
+  }
+  bt.addEventListener('click',function(){
+    if(direto()){ ok(); return; }
+    var resolvido=false;
+    function fim(f){ return function(){ if(!resolvido){ resolvido=true; f(); } }; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      try{ navigator.clipboard.writeText(tx.textContent).then(fim(ok), fim(falhou)); }catch(e){ fim(falhou)(); }
+      setTimeout(fim(falhou),1500);
+    }else{ falhou(); }
+  });
+})();
+
+/* Um loop rAF só, parado fora da tela; movimento reduzido = estado final parado. */
+(function(){
+  var reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches, FIM=3500;
+  var cenas=[].slice.call(document.querySelectorAll('[data-cena]')).map(function(el){
+    var n=+el.getAttribute('data-cena'),passo=+(el.getAttribute('data-ms')||700),btn=el.querySelector('[data-btn]');
+    var s={el:el,passo:passo,total:n*passo+FIM,t:0,vis:false,play:!reduz,btn:btn,its:[].slice.call(el.querySelectorAll('[data-at]'))};
+    btn.onclick=function(){if(s.t>=s.total-1){s.t=0;s.play=true}else s.play=!s.play;btn.textContent=s.play?T.pausar:T.repetir;kick()};
+    if(reduz){s.t=s.total-1;btn.textContent=T.repetir}
+    desenha(s);return s});
+  function desenha(s){var k=Math.floor(s.t/s.passo);s.its.forEach(function(e){var a=+e.getAttribute('data-at');e.classList.toggle('on',k>=a);e.classList.toggle('cur',k===a)})}
+  var io='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){cenas.forEach(function(s){if(s.el===e.target)s.vis=e.isIntersecting})});kick()},{threshold:.2}):null;
+  cenas.forEach(function(s){if(io)io.observe(s.el);else s.vis=true});
+  var rodando=false,ult=0;
+  function kick(){if(!rodando&&cenas.some(function(s){return s.vis&&s.play})){rodando=true;ult=performance.now();requestAnimationFrame(loop)}}
+  function loop(now){var dt=Math.min(64,now-ult),algum=false;ult=now;cenas.forEach(function(s){if(!s.vis||!s.play)return;algum=true;s.t+=dt;if(s.t>=s.total){if(reduz){s.t=s.total-1;s.play=false;s.btn.textContent=T.repetir}else s.t=0}desenha(s)});if(algum)requestAnimationFrame(loop);else rodando=false}
+  kick();
+})();
+</script>
+</body>
+</html>
