@@ -195,6 +195,57 @@ Entrar com o Google pelo Antigravity (`agy login`) só liga o agente dele às fe
 
 ---
 
+## Testar o Hover num Windows pela rede (SSH)
+
+Para quem quer deixar o seu agente (Claude Code ou Codex, rodando em outro computador) instalar e testar o Hover
+num Windows. O controle do Windows **nunca foi conferido num computador de verdade**: é um teste, numa máquina e
+numa conta separadas.
+
+**Um ponto que muda o jeito de testar:** um programa aberto pelo SSH roda numa sessão sem tela. O Hover precisa
+enxergar a área de trabalho, então aberto direto pelo SSH ele não vê nem clica. O SSH serve para instalar, compilar e
+ler registros. Para rodar o Hover, abra-o dentro da sessão logada na tela, por exemplo com uma tarefa agendada
+(`schtasks /create ... /it` e `schtasks /run`), e confira o que aconteceu por prints.
+
+**Rede:** use uma rede privada entre as máquinas (Tailscale, ZeroTier ou a rede da casa). Não abra a porta 22 para
+a internet.
+
+1. **Conta de teste.** Configurações > Contas > Outros usuários > Adicionar conta > "Não tenho as informações de
+   entrada dessa pessoa" > "Adicionar um usuário sem uma conta Microsoft". Escolha um nome (aqui, `<usuario-teste>`)
+   e uma senha. Depois, em Outros usuários, mude o tipo da conta para **Administrador** (a instalação do Node, do
+   Rust e do Build Tools pede isso). Não abra banco nem e-mail nessa conta.
+2. **PowerShell como Administrador.** Botão direito no menu Iniciar > Terminal (Administrador).
+3. **Ligar o servidor SSH:**
+   ```powershell
+   Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+   Start-Service sshd
+   Set-Service sshd -StartupType Automatic
+   New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force
+   Get-NetFirewallRule -Name OpenSSH-Server-In-TCP | Select Enabled, Profile
+   ```
+   Deve aparecer `Enabled: True`. Se a regra não existir:
+   `New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName "OpenSSH" -Protocol TCP -LocalPort 22 -Action Allow`
+4. **Pegar a chave pública** no computador de onde o agente vai entrar: `cat ~/.ssh/id_ed25519.pub` (uma linha que
+   começa com `ssh-ed25519`). Se não existir, crie com `ssh-keygen -t ed25519`. Só a parte `.pub` sai da máquina;
+   a chave privada nunca.
+5. **Cadastrar a chave no Windows** (conta de administrador lê as chaves deste arquivo, não da pasta do usuário):
+   ```powershell
+   $k = 'COLE-A-LINHA-ssh-ed25519-AQUI'
+   Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $k
+   icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"
+   Restart-Service sshd
+   ```
+6. **Deixar a máquina pronta.** Na tomada e sem suspender (`powercfg /change standby-timeout-ac 0`), com a rede
+   privada ligada e **logada na conta de teste pela tela**. O Hover roda na área de trabalho dessa sessão.
+7. **Entrar e testar.** Do outro computador: `ssh <usuario-teste>@<ip-da-maquina>`. Instale o que está em
+   [Windows (experimental)](#windows-experimental), compile, ligue o Codex ou o Claude Code (o login é feito pela tela,
+   por você) e comece no modo Segurança: uma pergunta por texto, depois abrir um app e digitar. Teste os freios: Esc
+   duas vezes e mexer o mouse. Durante o teste, não use o mouse dessa máquina, porque mexer nele pausa o Hover.
+8. **Desligar depois.** No PowerShell de Administrador:
+   `Stop-Service sshd; Set-Service sshd -StartupType Disabled`. Apague a linha da chave em
+   `C:\ProgramData\ssh\administrators_authorized_keys` e, se quiser, a conta de teste.
+
+---
+
 ## Instalação técnica
 
 Só precisa de **Python 3.10+**. O kit não tem dependências e não baixa nada.

@@ -175,6 +175,62 @@ Hover no tiene un instalador listo para usar. Debes compilar el código de la ca
 
 ---
 
+## Probar Hover en Windows a través de la red (SSH)
+
+Para quienes quieren que su agente (Claude Code o Codex, ejecutándose en otra computadora) instale y pruebe Hover
+en Windows. El control de Windows **nunca se ha verificado en una computadora real**: es una prueba en una máquina y
+una cuenta separadas.
+
+**Un detalle que cambia cómo hacer la prueba:** un programa iniciado por SSH se ejecuta en una sesión sin pantalla.
+Hover necesita ver el escritorio, así que, si lo inicias directamente por SSH, no puede verlo ni hacer clic. Usa SSH
+para instalar, compilar y leer los registros. Para ejecutar Hover, ábrelo en la sesión iniciada desde la pantalla,
+por ejemplo, con una tarea programada (`schtasks /create ... /it` y `schtasks /run`), y revisa qué pasó con capturas
+de pantalla.
+
+**Red:** usa una red privada entre las máquinas (Tailscale, ZeroTier o la red de tu casa). No expongas el puerto 22
+a Internet.
+
+1. **Cuenta de prueba.** Configuración > Cuentas > Otros usuarios > Agregar cuenta > «No tengo la información de
+   inicio de sesión de esta persona» > «Agregar un usuario sin cuenta Microsoft». Elige un nombre (aquí,
+   `<usuario-teste>`) y una contraseña. Luego, en Otros usuarios, cambia el tipo de cuenta a **Administrador**
+   (la instalación de Node, Rust y Build Tools lo requiere). No accedas a tu banco ni a tu correo electrónico
+   desde esa cuenta.
+2. **PowerShell como administrador.** Haz clic derecho en el menú Inicio > Terminal (Administrador).
+3. **Activar el servidor SSH:**
+   ```powershell
+   Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+   Start-Service sshd
+   Set-Service sshd -StartupType Automatic
+   New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force
+   Get-NetFirewallRule -Name OpenSSH-Server-In-TCP | Select Enabled, Profile
+   ```
+   Debería aparecer `Enabled: True`. Si la regla no existe:
+   `New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName "OpenSSH" -Protocol TCP -LocalPort 22 -Action Allow`
+4. **Obtener la clave pública** en la computadora desde la que se conectará el agente: `cat ~/.ssh/id_ed25519.pub`
+   (una línea que empieza con `ssh-ed25519`). Si no existe, créala con `ssh-keygen -t ed25519`. Comparte solo el
+   archivo `.pub` y mantén la clave privada en esa computadora.
+5. **Registrar la clave en Windows** (para una cuenta de administrador, SSH lee las claves de este archivo en lugar
+   de buscarlas en la carpeta del usuario):
+   ```powershell
+   $k = 'PEGA-LA-LINEA-ssh-ed25519-AQUI'
+   Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $k
+   icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"
+   Restart-Service sshd
+   ```
+6. **Preparar la máquina.** Déjala conectada a la corriente, con la suspensión desactivada
+   (`powercfg /change standby-timeout-ac 0`), la red privada activa y **la sesión de la cuenta de prueba iniciada
+   desde la pantalla**. Hover se ejecuta en el escritorio de esa sesión.
+7. **Conectarse y probar.** Desde la otra computadora: `ssh <usuario-teste>@<ip-da-maquina>`. Instala lo que se
+   indica en [Windows (experimental)](#windows-experimental), compila, inicia Codex o Claude Code (tú debes iniciar
+   sesión desde la pantalla) y empieza en el modo Seguridad: haz una pregunta por escrito y luego abre una aplicación
+   y escribe en ella. Prueba los controles de detención: presiona Esc dos veces y mueve el mouse. Fuera de esa
+   comprobación, evita usar el mouse de esa máquina durante la prueba, porque moverlo pone en pausa Hover.
+8. **Desactivar el servidor al terminar.** En PowerShell como administrador:
+   `Stop-Service sshd; Set-Service sshd -StartupType Disabled`. Borra la línea de la clave en
+   `C:\ProgramData\ssh\administrators_authorized_keys` y, si quieres, elimina la cuenta de prueba.
+
+---
+
 ## Instalación técnica
 
 Solo necesitas **Python 3.10+**. El kit no tiene dependencias ni descarga nada.

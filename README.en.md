@@ -201,6 +201,42 @@ delete `%LOCALAPPDATA%\ReflexDesk` and the `app.reflexdesk.desktop/` credentials
 
 ---
 
+## Test Hover on Windows over the network (SSH)
+
+Use this setup to let your agent (Claude Code or Codex, running on another computer) install and test Hover on Windows. Windows desktop control **has never been verified on a physical computer**. Run this test on a separate machine with a separate account.
+
+**How SSH affects testing:** A program launched over SSH runs in a session without a display. Hover needs access to the desktop, so it can’t see the screen or click when launched directly over SSH. Use SSH to install dependencies, build Hover, and read logs. To run Hover, launch it in the interactive session where the test account is signed in. For example, use a scheduled task (`schtasks /create ... /it` and `schtasks /run`) and review screenshots to see what happened.
+
+**Network.** Use a private network between the computers (Tailscale, ZeroTier, or your home network). Don’t expose port 22 to the internet.
+
+1. **Test account.** Go to Settings > Accounts > Other users > Add account > “I don't have this person's sign-in information” > “Add a user without a Microsoft account”. Choose a username (`<usuario-teste>` in this example) and a password. Then, under Other users, select Change account type and choose **Administrator**. Installing Node, Rust, and Build Tools requires administrator privileges. Don’t access online banking or email from this account.
+2. **Run PowerShell as administrator.** Right-click Start and select Terminal (Admin).
+3. **Enable the SSH server.**
+   ```powershell
+   Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+   Start-Service sshd
+   Set-Service sshd -StartupType Automatic
+   New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force
+   Get-NetFirewallRule -Name OpenSSH-Server-In-TCP | Select Enabled, Profile
+   ```
+   The output should show `Enabled: True`. If the rule doesn’t exist, run:
+   `New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName "OpenSSH" -Protocol TCP -LocalPort 22 -Action Allow`
+4. **Get the public key** from the computer the agent will connect from. Run `cat ~/.ssh/id_ed25519.pub` and copy the line that starts with `ssh-ed25519`. If the file doesn’t exist, generate a key pair with `ssh-keygen -t ed25519`. Share only the `.pub` file and keep the private key on that computer.
+5. **Register the key on Windows.** For administrator accounts, OpenSSH reads authorized keys from this file:
+   ```powershell
+   $k = 'PASTE-THE-ssh-ed25519-LINE-HERE'
+   Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $k
+   icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"
+   Restart-Service sshd
+   ```
+6. **Get the Windows machine ready.** Keep it plugged in, disable sleep on AC power (`powercfg /change standby-timeout-ac 0`), connect it to the private network, and **sign in to the test account at the Windows screen**. Hover runs on the desktop of that session.
+7. **Connect and test.** From the other computer, run `ssh <usuario-teste>@<ip-da-maquina>`. Install the prerequisites listed under [Windows (experimental)](#windows-experimental), build Hover, and start Codex or Claude Code. Complete the sign-in yourself at the Windows screen. Start in Safety mode with a text question, then have the agent open an app and type. Test the stop controls by pressing Esc twice and by moving the mouse. Keep the mouse still during the rest of the test, since moving it pauses Hover.
+8. **Disable SSH when you’re done.** Run this in an administrator PowerShell session:
+   `Stop-Service sshd; Set-Service sshd -StartupType Disabled`. Delete the public key line from
+   `C:\ProgramData\ssh\administrators_authorized_keys` and optionally remove the test account.
+
+---
+
 ## Technical setup
 
 You only need **Python 3.10+**. The kit has no dependencies and downloads nothing.
