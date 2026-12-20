@@ -340,7 +340,7 @@
     <span class="sep" aria-hidden="true">-</span>
     <a class="pro" href="https://inema.pro" target="_blank" rel="noopener">PRO</a>
   </span>
-  <nav class="menu" aria-label="Secciones"><a href="#jeitos">Funciones</a><a href="#abertos">Comparación</a><a href="#importantes">Preguntas</a><a href="#comecar">En la práctica</a><a href="#prova">Medido</a></nav>
+  <nav class="menu" aria-label="Secciones"><a href="#jeitos">Funciones</a><a href="#abertos">Comparación</a><a href="#importantes">Preguntas</a><a href="#instalar">Instalar</a><a href="#usar">Usar</a><a href="#comecar">En la práctica</a><a href="#prova">Medido</a></nav>
   <span class="lang" aria-label="Idioma"><a href="../">PT</a><a href="../en/">EN</a><a class="on" aria-current="true" href="./">ES</a></span>
 </div></div>
 
@@ -739,6 +739,81 @@
 </div>
 </div>
 </div></section>
+
+<section id="instalar"><div class="wrap">
+<p class="kicker">Instalar</p>
+<h2>Cómo instalar Hover en Mac, Windows y Linux</h2>
+<p class="sub">Hover no tiene instalador: tienes que compilar el programa a partir del código de la carpeta app/. La primera vez tarda entre 5 y 10 minutos y ocupa unos 4 GB. Los pasos se basan en la documentación y el código de Hover 0.8.10. <strong>No ejecutamos Hover en ninguno de los tres sistemas.</strong> Usa una cuenta de prueba en tu computadora y cierra las sesiones de banca y correo electrónico.</p>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th></th><th>Mac (14 o posterior)</th><th>Windows 10 y 11</th><th>Linux</th></tr></thead>
+<tbody>
+<tr><th>Hace clic y escribe en otras aplicaciones</th><td>sí</td><td>código listo, nunca se ha ejecutado en un equipo real con Windows</td><td>no</td></tr>
+<tr><th>Se pausa al mover el mouse y se detiene al presionar Esc dos veces</th><td>sí</td><td>código listo, sin verificar</td><td>no</td></tr>
+<tr><th>Chat, búsqueda, imágenes y puente MCP</th><td>sí</td><td>debería funcionar, nadie lo ha verificado</td><td>debería funcionar, nadie lo ha verificado</td></tr>
+<tr><th>Dónde guarda las claves</th><td>Keychain</td><td>Administrador de credenciales</td><td>solo en el entorno o en ~/.env</td></tr>
+</tbody>
+</table>
+</div>
+<p class="sub">En los tres sistemas: <strong>Node.js 24 o posterior</strong> y <strong>Rust 1.95 o posterior</strong> (instalado con rustup).</p>
+<div class="cartoes3">
+<div class="bloco">
+<h3>Mac</h3>
+<ol class="tres">
+<li><p>En Terminal, instala las herramientas de Apple: <code>xcode-select --install</code>.</p></li>
+<li><p>Instala Node.js 24+ y Rust (<code>curl https://sh.rustup.rs -sSf | sh</code>).</p></li>
+<li><p>Descarga y ejecuta:</p></li>
+</ol>
+<div class="pedido"><pre>git clone https://github.com/inematds/hover && cd hover/app
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev</pre></div>
+<p class="mut">Luego, en Configuración del Sistema &gt; Privacidad y seguridad, activa <strong>Accesibilidad</strong> y <strong>Monitorización de entrada</strong> (para hacer clic y escribir), <strong>Grabación de pantalla</strong> (para capturas) y <strong>Micrófono</strong> (para la voz). Al ejecutar Hover desde el código, los permisos se conceden a Terminal, desde donde abriste Hover.</p>
+</div>
+<div class="bloco">
+<h3>Windows (experimental)</h3>
+<ol class="tres">
+<li><p>Instala <strong>Visual Studio Build Tools</strong> con "Desarrollo para el escritorio con C++". <strong>WebView2</strong> ya viene incluido en Windows 11. En Windows 10, descárgalo del sitio de Microsoft.</p></li>
+<li><p>Instala Node.js 24+ y Rust (rustup-init.exe, del sitio de Rust).</p></li>
+<li><p>En PowerShell:</p></li>
+</ol>
+<div class="pedido"><pre>git clone https://github.com/inematds/hover; cd hover\app
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev</pre></div>
+<p class="mut">A diferencia de Mac, no hay que otorgar permisos. Algunas funciones están desactivadas en Windows: operaciones por lotes en pestañas, control de monitores, comandos de ventana y comandos del sistema. El control de pantalla nunca se ha ejecutado en una computadora real, así que puede haber sorpresas.</p>
+</div>
+<div class="bloco">
+<h3>Linux (versión preliminar: no hace clic)</h3>
+<ol class="tres">
+<li><p>En Ubuntu o Debian, instala las bibliotecas (las instrucciones para Fedora y Arch están en app/docs/LINUX.md).</p></li>
+<li><p>Instala Node.js 24+ y Rust.</p></li>
+<li><p>Ejecuta los mismos tres comandos que en Mac.</p></li>
+</ol>
+<div class="pedido"><pre>sudo apt-get install -y build-essential pkg-config file curl \
+  libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev \
+  librsvg2-dev libxdo-dev patchelf xdg-utils</pre></div>
+<p class="mut">En Linux deberían funcionar la conversación con el modelo, la memoria, la búsqueda, Studio y el puente MCP, aunque todavía no se ha comprobado. Hover no puede leer ni controlar otras ventanas, y el atajo global solo funciona en X11 (no en Wayland).</p>
+</div>
+</div>
+</div></section>
+
+<section id="usar"><div class="wrap"><div class="col">
+<p class="kicker">Usar</p>
+<h2>Cómo usar Hover, desde la primera solicitud hasta cómo detenerlo</h2>
+<ol class="tres">
+<li><p><strong>Conecta un cerebro.</strong> En Console &gt; Connections &gt; Execution, elige Codex (con tu cuenta de ChatGPT) o Claude Code (con tu cuenta de Claude). Ambos usan tu suscripción a través del programa oficial instalado en tu computadora. También puedes usar una clave de API o un modelo en tu computadora (Ollama, LM Studio). Los modelos pequeños tienen dificultades para planificar.</p></li>
+<li><p><strong>Abre la barra.</strong> En Mac, Option + Espacio. En Windows y Linux, Ctrl + Alt + Espacio. Si el atajo está asignado a otro programa, haz clic en el ícono de Hover en la barra de menús (en Windows, en la bandeja del sistema).</p></li>
+<li><p><strong>Primera solicitud:</strong> Para tu primera solicitud, usa el modo Seguridad (Safety en la app). En Mac, pide "Open Notes" y luego "escribe hola". En Windows y Linux, empieza con una pregunta por escrito. Antes de enviar, comprar, eliminar o cambiar el acceso, aparece una tarjeta y tienes 45 segundos para aprobar o cancelar la acción.</p></li>
+<li><p><strong>Controles de pausa y detención (disponibles en Mac, con código sin verificar en Windows y ausentes en Linux):</strong> mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.</p></li>
+<li><p><strong>Usa Console para tareas más grandes:</strong> búsquedas en la web (requieren una clave de Firecrawl) e imágenes en Studio (requieren una clave de Google AI Studio).</p></li>
+<li><p><strong>La voz es opcional:</strong> Fish Audio (clave de Fish) o Gemini Live (clave de Google). Sin clave, puedes usar Hover por escrito. Usa audífonos.</p></li>
+<li><p><strong>Flujo guardado:</strong> cuando una tarea se completa con éxito dos veces, Hover ofrece guardar los pasos. Estos sirven de guía la próxima vez, pero por sí solos no aprueban nada y no se ha medido si ahorran tiempo.</p></li>
+</ol>
+<div class="cartoes3">
+<div class="bloco"><h3>La clave de Google</h3><p class="mut">Activa la Decisión 2 (la verificación de cada clic), la voz de Gemini y las imágenes. Iniciar sesión con Google desde Antigravity solo conecta su agente con las herramientas de Hover y no activa ninguna de esas funciones.</p></div>
+<div class="bloco"><h3>Ver qué detecta Hover</h3><p class="mut">En la carpeta app/, <code>cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor</code> muestra los modelos, las claves y los servidores que encontró, sin abrir la aplicación.</p></div>
+<div class="bloco"><h3>Desinstalar</h3><p class="mut">Borra la carpeta y los datos: en Mac, ~/Library/Application Support/ReflexDesk y los elementos app.reflexdesk.desktop de Keychain; en Windows, %LOCALAPPDATA%\ReflexDesk y las credenciales app.reflexdesk.desktop/.</p></div>
+</div>
+</div></div></section>
 
 <section id="comecar"><div class="wrap"><div class="col">
 <p class="kicker">En la práctica</p>

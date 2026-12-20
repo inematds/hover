@@ -340,7 +340,7 @@
     <span class="sep" aria-hidden="true">-</span>
     <a class="pro" href="https://inema.pro" target="_blank" rel="noopener">PRO</a>
   </span>
-  <nav class="menu" aria-label="Sections"><a href="#jeitos">Features</a><a href="#abertos">Comparison</a><a href="#importantes">Questions</a><a href="#comecar">In practice</a><a href="#prova">Measured</a></nav>
+  <nav class="menu" aria-label="Sections"><a href="#jeitos">Features</a><a href="#abertos">Comparison</a><a href="#importantes">Questions</a><a href="#instalar">Install</a><a href="#usar">Use</a><a href="#comecar">In practice</a><a href="#prova">Measured</a></nav>
   <span class="lang" aria-label="Language"><a href="../">PT</a><a class="on" aria-current="true" href="./">EN</a><a href="../es/">ES</a></span>
 </div></div>
 
@@ -739,6 +739,81 @@
 </div>
 </div>
 </div></section>
+
+<section id="instalar"><div class="wrap">
+<p class="kicker">Install</p>
+<h2>How to install Hover on Mac, Windows, and Linux</h2>
+<p class="sub">Hover has no installer, so you build it from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.8.10 documentation and source code. <strong>We haven’t run Hover on any of the three operating systems.</strong> Use a test account on your computer and keep your banking and email apps closed.</p>
+<div class="tabela-wrap">
+<table class="tabela">
+<thead><tr><th></th><th>Mac (14 or later)</th><th>Windows 10 and 11</th><th>Linux</th></tr></thead>
+<tbody>
+<tr><th>Clicks and types in other apps</th><td>yes</td><td>implemented, never run on a real Windows machine</td><td>no</td></tr>
+<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>implemented, unverified</td><td>no</td></tr>
+<tr><th>Chat, search, images, and MCP bridge</th><td>yes</td><td>expected to work, unverified</td><td>expected to work, unverified</td></tr>
+<tr><th>Where it stores keys</th><td>Keychain</td><td>Credential Manager</td><td>only in environment variables or ~/.env</td></tr>
+</tbody>
+</table>
+</div>
+<p class="sub">All three operating systems require <strong>Node.js 24 or later</strong> and <strong>Rust 1.95 or later</strong> (installed with rustup).</p>
+<div class="cartoes3">
+<div class="bloco">
+<h3>Mac</h3>
+<ol class="tres">
+<li><p>In Terminal, install the Apple tools with <code>xcode-select --install</code>.</p></li>
+<li><p>Install Node.js 24+ and Rust (<code>curl https://sh.rustup.rs -sSf | sh</code>).</p></li>
+<li><p>Download and run Hover.</p></li>
+</ol>
+<div class="pedido"><pre>git clone https://github.com/inematds/hover && cd hover/app
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev</pre></div>
+<p class="mut">Then go to System Settings &gt; Privacy &amp; Security and enable <strong>Accessibility</strong> and <strong>Input Monitoring</strong> (for clicking and typing), <strong>Screen Recording</strong> (for screenshots), and <strong>Microphone</strong> (for voice). When you run Hover from source, grant those permissions to the Terminal app that launched it.</p>
+</div>
+<div class="bloco">
+<h3>Windows (experimental)</h3>
+<ol class="tres">
+<li><p>Install <strong>Visual Studio Build Tools</strong> with the "Desktop development with C++" workload. Windows 11 includes <strong>WebView2</strong>. On Windows 10, download it from Microsoft’s website.</p></li>
+<li><p>Install Node.js 24+ and Rust (rustup-init.exe from the Rust website).</p></li>
+<li><p>Run these commands in PowerShell.</p></li>
+</ol>
+<div class="pedido"><pre>git clone https://github.com/inematds/hover; cd hover\app
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev</pre></div>
+<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. Screen control has never run on a real Windows machine, so expect surprises.</p>
+</div>
+<div class="bloco">
+<h3>Linux (preview, no clicking)</h3>
+<ol class="tres">
+<li><p>On Ubuntu or Debian, install the libraries (see app/docs/LINUX.md for Fedora and Arch).</p></li>
+<li><p>Install Node.js 24+ and Rust.</p></li>
+<li><p>Run the same three commands as on Mac.</p></li>
+</ol>
+<div class="pedido"><pre>sudo apt-get install -y build-essential pkg-config file curl \
+  libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev \
+  librsvg2-dev libxdo-dev patchelf xdg-utils</pre></div>
+<p class="mut">Chatting with the model, memory, search, Studio, and the MCP bridge are expected to work on Linux but haven't been verified. Hover can't read or control other windows, and the global shortcut works only on X11. Wayland doesn't support it.</p>
+</div>
+</div>
+</div></section>
+
+<section id="usar"><div class="wrap"><div class="col">
+<p class="kicker">Use</p>
+<h2>How to use Hover, from your first request to stopping a task</h2>
+<ol class="tres">
+<li><p><strong>Connect a model.</strong> In Console &gt; Connections &gt; Execution, choose Codex (sign in with ChatGPT) or Claude Code (sign in with Claude). Both use your subscription through the official software installed on your computer. You can also use an API key or a local model (Ollama, LM Studio). Small models tend to plan poorly.</p></li>
+<li><p><strong>Open the bar.</strong> On Mac, press Option + Space. On Windows and Linux, press Ctrl + Alt + Space. If another app uses the shortcut, click the Hover icon in the menu bar (in the system tray on Windows).</p></li>
+<li><p><strong>First request:</strong> For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac. On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.</p></li>
+<li><p><strong>Pause and stop:</strong> On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. These safeguards are implemented on Windows but haven't been verified. They're unavailable on Linux. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.</p></li>
+<li><p><strong>Use the Console for bigger tasks.</strong> Web search requires a Firecrawl key, and generating images in Studio requires a Google AI Studio key.</p></li>
+<li><p><strong>Voice is optional.</strong> Use Fish Audio with a Fish key or Gemini Live with a Google key. You can use text without a key. Wear headphones when using voice.</p></li>
+<li><p><strong>Save a workflow.</strong> When a task succeeds twice, Hover offers to save the steps. The saved steps guide the next run. You still have to approve actions yourself, and we haven’t measured any speed gains.</p></li>
+</ol>
+<div class="cartoes3">
+<div class="bloco"><h3>The Google key</h3><p class="mut">It enables Decision 2 (which checks every click), Gemini voice, and image generation. Signing in with Google through Antigravity only connects its agent to Hover’s tools. Those features still require the key.</p></div>
+<div class="bloco"><h3>See what Hover detects</h3><p class="mut">In the app/ folder, <code>cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor</code> lists the models, keys, and servers Hover found without opening the app.</p></div>
+<div class="bloco"><h3>Uninstall</h3><p class="mut">Delete the app folder and its data. On Mac, remove ~/Library/Application Support/ReflexDesk and the app.reflexdesk.desktop entries in Keychain. On Windows, remove %LOCALAPPDATA%\ReflexDesk and the app.reflexdesk.desktop/ credentials.</p></div>
+</div>
+</div></div></section>
 
 <section id="comecar"><div class="wrap"><div class="col">
 <p class="kicker">In practice</p>

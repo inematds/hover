@@ -103,6 +103,98 @@ ligado de fábrica e uma extensão de navegador que procura texto escondido dand
 
 ---
 
+## Instalar o Hover em cada sistema
+
+O Hover não tem instalador pronto: você compila o código da pasta `app/`. A primeira compilação leva de 5 a 10
+minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código do Hover 0.8.10. **Nós não rodamos o
+Hover em nenhum dos três sistemas.** Use uma conta de teste do computador, sem banco e e-mail abertos.
+
+| | Mac (14 ou mais novo) | Windows 10 e 11 | Linux |
+|---|---|---|---|
+| Clica e digita nos outros apps | sim | código pronto, **nunca rodou num Windows de verdade** | não |
+| Pausa ao mexer o mouse, para com Esc duas vezes | sim | código pronto, sem conferência | não |
+| Conversa, pesquisa, Studio, ponte MCP | sim | esperado, ninguém conferiu | esperado, ninguém conferiu |
+| Onde guarda as chaves | Keychain | Gerenciador de Credenciais | só variável de ambiente ou `~/.env` |
+
+**Em todos:** Node.js 24 ou mais novo e Rust 1.95 ou mais novo (instale o Rust pelo `rustup`).
+
+### Mac
+
+1. No Terminal: `xcode-select --install` (ferramentas de compilação da Apple).
+2. Instale o Node.js 24+ (site do Node ou `brew install node`) e o Rust (`curl https://sh.rustup.rs -sSf | sh`).
+3. Baixe e rode:
+   ```sh
+   git clone https://github.com/inematds/hover && cd hover/app
+   npm ci --ignore-scripts --no-audit --no-fund
+   npm run dev
+   ```
+4. Dê as permissões em **Ajustes do Sistema > Privacidade e Segurança**: **Acessibilidade** e **Monitoramento de
+   Entrada** (para clicar e digitar), **Gravação de Tela** (para prints) e **Microfone** (para voz). Rodando pelo
+   código, a permissão vai para o **Terminal** que abriu o Hover, não para o Hover.
+5. Quer um app de verdade, com permissões que não se perdem a cada compilação? `python3 scripts/macos-signing.py init`
+   e depois `scripts/build-macos-app.sh`.
+
+### Windows (experimental)
+
+1. Instale o **Visual Studio Build Tools** com "Desenvolvimento para desktop com C++" (traz o MSVC e o Windows SDK).
+   O **WebView2** já vem no Windows 11; no 10, instale pelo site da Microsoft.
+2. Instale o Node.js 24+ e o Rust (`rustup-init.exe` do site do Rust).
+3. No PowerShell:
+   ```powershell
+   git clone https://github.com/inematds/hover; cd hover\app
+   npm ci --ignore-scripts --no-audit --no-fund
+   npm run dev
+   ```
+4. Não há permissões para dar, como no Mac. Algumas funções ficam desligadas no Windows: lotes de abas, controle de monitores, comandos de janela e comandos do sistema.
+5. Instalador próprio (sem assinatura, o SmartScreen avisa):
+   `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
+
+### Linux (prévia: não clica)
+
+1. Ubuntu ou Debian:
+   ```sh
+   sudo apt-get install -y build-essential pkg-config file curl \
+     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils
+   ```
+   Fedora e Arch: lista em [app/docs/LINUX.md](app/docs/LINUX.md).
+2. Node.js 24+ e Rust, depois os mesmos `git clone`, `npm ci` e `npm run dev`.
+3. No Linux devem funcionar, mas ninguém conferiu: a conversa com o modelo, a memória, a pesquisa, o Studio e a ponte MCP. Ele não lê nem controla outras janelas, e o atalho global só funciona no X11 (no Wayland, não).
+
+**Conferir o que o Hover enxerga**, sem abrir o app (na pasta `app/`):
+`cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor`. Lista os modelos, as chaves e os
+servidores locais que ele encontrou.
+
+## Usar o Hover
+
+1. **Ligar um cérebro.** Abra **Console > Connections > Execution** e escolha um:
+   - **Codex CLI** (login do ChatGPT) ou **Claude Code** (login do Claude): usa a sua assinatura, pelo programa
+     oficial instalado e logado no seu computador. O Hover desliga as ferramentas deles em cada chamada.
+   - **Chave de API** da OpenAI, da Anthropic, do Google, do OpenRouter, ou um modelo local (Ollama, LM Studio).
+     Modelo local pequeno planeja mal.
+   - **Device only** mantém os pedidos do modelo no computador.
+2. **Abrir a barra.** Mac: <kbd>Option</kbd> + <kbd>Espaço</kbd>. Windows e Linux: <kbd>Ctrl</kbd> + <kbd>Alt</kbd>
+   + <kbd>Espaço</kbd>. Se o atalho já for de outro programa, troque com `HOVER_SHORTCUT="Ctrl+Shift+H"` ou clique no
+   ícone da barra de menus (no Windows, na bandeja do sistema).
+3. **Primeiro pedido, no modo Segurança (no app, Safety):** no Mac, "Open Notes" e depois "escreva olá"; no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.
+4. **Os freios (no Mac; no Windows o código existe, sem conferência; no Linux não existem):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
+5. **Tarefas maiores, no Console:** pesquisa na web (precisa de chave do Firecrawl), tabela exportada, imagem no
+   Studio (precisa de chave do Google AI Studio).
+6. **Voz (opcional):** Fish Audio (chave da Fish) ou Gemini Live (chave do Google). Sem chave, você usa por texto.
+   Use fone de ouvido.
+7. **Fluxo salvo:** depois de uma tarefa dar certo duas vezes, o Hover oferece guardar ("Salve este fluxo como
+   Manchetes do dia"). Ele guia os próximos passos, mas não aprova nada sozinho e não tem ganho de velocidade medido.
+8. **Ligar seu agente ao Hover (opcional):** **Connections > Integrations > Local bridge > Start bridge** liga o
+   Claude Code, o Codex ou o VS Code às ferramentas do Hover. Cada ação na tela pedida por eles espera o seu sim.
+
+**A chave do Google** (`GOOGLE_API_KEY`) liga a Decisão 2 (a checagem de cada clique), a voz do Gemini e as imagens.
+Entrar com o Google pelo Antigravity (`agy login`) só liga o agente dele às ferramentas do Hover; não libera nada disso.
+
+**Desinstalar:** apague a pasta e os dados. Mac: `~/Library/Application Support/ReflexDesk` e os itens
+`app.reflexdesk.desktop` do Keychain. Windows: `%LOCALAPPDATA%\ReflexDesk` e as credenciais
+`app.reflexdesk.desktop/` no Gerenciador de Credenciais.
+
+---
+
 ## Instalação técnica
 
 Só precisa de **Python 3.10+**. O kit não tem dependências e não baixa nada.

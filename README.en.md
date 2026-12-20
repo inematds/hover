@@ -105,6 +105,102 @@ enabled by default, and a browser extension that looks for hidden text giving in
 
 ---
 
+## Install Hover on each platform
+
+Hover comes as source code that you build from the `app/` directory. The first build takes 5 to 10 minutes
+and uses about 4 GB of disk space. The steps below come from the Hover 0.8.10 documentation and source code.
+**We haven't run Hover on any of the three platforms.** Use a test account on your computer and close any banking
+or email apps.
+
+| | Mac (macOS 14 or later) | Windows 10 and 11 | Linux |
+|---|---|---|---|
+| Clicks and types in other apps | Yes | Implemented, **never run on a real Windows machine** | No |
+| Pauses when you move the mouse and stops when you press Esc twice | Yes | Implemented, unverified | No |
+| Chat, search, Studio, MCP bridge | Yes | Expected to work, unverified | Expected to work, unverified |
+| Where keys are stored | Keychain | Credential Manager | Environment variables or `~/.env` only |
+
+**On all platforms:** Node.js 24 or later and Rust 1.95 or later (install Rust with `rustup`).
+
+### Mac
+
+1. In Terminal, run `xcode-select --install` to install Apple's build tools.
+2. Install Node.js 24+ (from the Node.js website or with `brew install node`) and Rust (`curl https://sh.rustup.rs -sSf | sh`).
+3. Download and run:
+   ```sh
+   git clone https://github.com/inematds/hover && cd hover/app
+   npm ci --ignore-scripts --no-audit --no-fund
+   npm run dev
+   ```
+4. In **System Settings > Privacy & Security**, grant **Accessibility** and **Input Monitoring** (for clicking
+   and typing), **Screen Recording** (for screenshots), and **Microphone** (for voice). When you run Hover
+   from source, grant these permissions to the **Terminal** app you launched it from.
+5. Want a standalone app that keeps its permissions across builds? Run `python3 scripts/macos-signing.py init`,
+   then `scripts/build-macos-app.sh`.
+
+### Windows (experimental)
+
+1. Install **Visual Studio Build Tools** with the “Desktop development with C++” workload, which includes MSVC
+   and the Windows SDK. **WebView2** comes with Windows 11. On Windows 10, install it from Microsoft's website.
+2. Install Node.js 24+ and Rust (`rustup-init.exe` from the Rust website).
+3. In PowerShell:
+   ```powershell
+   git clone https://github.com/inematds/hover; cd hover\app
+   npm ci --ignore-scripts --no-audit --no-fund
+   npm run dev
+   ```
+4. Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands.
+5. To build a Windows installer, run the command below. The installer is unsigned, so SmartScreen displays a warning.
+   `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
+
+### Linux (preview, no clicking)
+
+1. On Ubuntu or Debian:
+   ```sh
+   sudo apt-get install -y build-essential pkg-config file curl \
+     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils
+   ```
+   For Fedora and Arch, see [app/docs/LINUX.md](app/docs/LINUX.md).
+2. Install Node.js 24+ and Rust, then run the same `git clone`, `npm ci`, and `npm run dev` commands.
+3. Chatting with the model, memory, search, Studio, and the MCP bridge are expected to work on Linux but haven't been verified. Hover can't read or control other windows, and the global shortcut works only on X11. Wayland doesn't support it.
+
+**Check what Hover detects** without opening the app. From the `app/` directory, run
+`cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor`. It lists the models, keys,
+and local servers it found.
+
+## Use Hover
+
+1. **Connect a model.** Open **Console > Connections > Execution** and choose an option:
+   - **Codex CLI** (ChatGPT login) or **Claude Code** (Claude login) uses your subscription through the official
+     CLI installed on your computer. Sign in to the CLI first. Hover disables the CLI's tools on every call.
+   - Use an **API key** from OpenAI, Anthropic, Google, or OpenRouter, or use a local model (Ollama, LM Studio).
+     Small local models struggle with planning.
+   - **Device only** keeps model requests on your computer.
+2. **Open the bar.** On Mac, press <kbd>Option</kbd> + <kbd>Space</kbd>. On Windows and Linux, press
+   <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>. If another app already uses the shortcut, change it
+   with `HOVER_SHORTCUT="Ctrl+Shift+H"` or click the menu bar icon (on Windows, the system tray).
+3. **First request:** For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac. On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.
+4. **Pause and stop:** On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. These safeguards are implemented on Windows but haven't been verified. They're unavailable on Linux. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.
+5. **Run larger tasks in the Console.** Search the web (requires a Firecrawl key), export a table, or create
+   an image in Studio (requires a Google AI Studio key).
+6. **Use voice (optional).** Use Fish Audio with a Fish Audio key or Gemini Live with a Google key. Without
+   a key, use text. Wear headphones when using voice.
+7. **Save a workflow.** After a task succeeds twice, Hover offers to save it (“Save this workflow as Today's
+   Headlines”). A saved workflow guides future runs. Each approval still requires your input, and we haven't
+   measured any speed gains.
+8. **Connect your agent to Hover (optional).** **Connections > Integrations > Local bridge > Start bridge**
+   connects Claude Code, Codex, or VS Code to Hover's tools. Each on-screen action they request requires
+   your approval.
+
+**The Google API key** (`GOOGLE_API_KEY`) enables Decision 2 (the check before each click), Gemini voice,
+and image generation. Signing in to Google through Antigravity (`agy login`) only connects Antigravity's
+agent to Hover's tools.
+
+**Uninstall Hover.** Delete the project folder and its data. On Mac, delete
+`~/Library/Application Support/ReflexDesk` and the `app.reflexdesk.desktop` items from Keychain. On Windows,
+delete `%LOCALAPPDATA%\ReflexDesk` and the `app.reflexdesk.desktop/` credentials from Credential Manager.
+
+---
+
 ## Technical setup
 
 You only need **Python 3.10+**. The kit has no dependencies and downloads nothing.
