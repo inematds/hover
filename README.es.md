@@ -57,7 +57,7 @@ prueba de la computadora, en modo Seguridad y con la opción de detenerlo presio
 |---|---|---|
 | Precio | plan ChatGPT Pro, desde 100 dólares al mes | aplicación gratuita + la IA que elijas |
 | Cerebro | modelo de OpenAI | tu suscripción (Codex o Claude Code), una API o un modelo local |
-| Conversación | texto | voz que escucha mientras habla (Fish Audio o Gemini, con pago por uso) |
+| Conversación | voz o texto | voz que escucha mientras habla (Fish Audio o Gemini, con pago por uso) |
 | Recuerda cómo lo hizo | no | flujos guardados después de 2 ejecuciones correctas |
 | Cómo encuentra el botón | modelo propio | lee las etiquetas de la ventana; Decision 2 de Google responde 5 preguntas por clic |
 | Instalador firmado | sí | no: tú compilas el código |

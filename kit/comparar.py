@@ -17,7 +17,7 @@ PROJETOS = {
         "sem_print": False, "nota": None,
         "custo": "plano ChatGPT Pro, a partir de 100 dólares por mês",
         "forte": "produto oficial, instalador assinado, modelo próprio para clicar",
-        "fraco": "caro, fechado, sem memória do que já fez, conversa só por texto",
+        "fraco": "caro, fechado, sem memória do que já fez",
     },
     "hover": {
         "nome": "Hover", "repo": "github.com/inematds/hover (cópia de promptadvisers/hover)", "aberto": True,

@@ -58,7 +58,7 @@ test account on my computer, in Safety mode, with two presses of Esc as the emer
 |---|---|---|
 | Price | ChatGPT Pro plan, starting at $100/month | free app + your choice of AI |
 | Brain | OpenAI model | your subscription (Codex or Claude Code), an API, or a local model |
-| Conversation | text | voice that listens while speaking (Fish Audio or Gemini, pay per use) |
+| Conversation | voice or text | voice that listens while speaking (Fish Audio or Gemini, pay per use) |
 | Remembers how it did it | no | workflows saved after 2 successful runs |
 | How it finds the button | its own model | reads window labels, and Google's Decision 2 answers 5 questions per click |
 | Signed installer | yes | no, you build it from source |
