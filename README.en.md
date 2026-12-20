@@ -36,6 +36,8 @@ This repository includes:
 
 Full guide: **https://inematds.github.io/hover/guia/en/**
 
+🎬 Vídeo: https://www.youtube.com/watch?v=Qx4TcutqazY
+
 Build from scratch: [PLAYBOOK.md](PLAYBOOK.md)
 
 ## Prompt to paste into your AI

@@ -36,6 +36,8 @@ Este repositório traz:
 
 Guia completo: **https://inematds.github.io/hover/guia/**
 
+🎬 Vídeo: https://www.youtube.com/watch?v=Qx4TcutqazY
+
 Construir do zero: [PLAYBOOK.md](PLAYBOOK.md)
 
 ## Pedido para colar na sua IA
