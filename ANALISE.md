@@ -192,6 +192,8 @@
 
 ## 9. Teste de voz automático
 
+> Os documentos `docs/VOICE-TESTING-PLAYBOOK.md` e `docs/REVERSE-ENGINEERING-GUIDE.md` citados nas seções 9 e 10 existem só no repositório original; não foram copiados para `app/`.
+
 - O playbook (`docs/VOICE-TESTING-PLAYBOOK.md:8-20`) descreve o ciclo assim: [DOC]
   - o agente de código gera fala (`say` no macOS, espeak ou PowerShell) e toca no **alto-falante**;
   - o **microfone** real capta;
