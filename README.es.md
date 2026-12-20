@@ -61,7 +61,7 @@ prueba de la computadora, en modo Seguridad y con la opción de detenerlo presio
 | Recuerda cómo lo hizo | no | flujos guardados después de 2 ejecuciones correctas |
 | Cómo encuentra el botón | modelo propio | lee las etiquetas de la ventana; Decision 2 de Google responde 5 preguntas por clic |
 | Instalador firmado | sí | no: tú compilas el código |
-| Sistemas | Mac | Mac (Windows experimental, nunca se ejecutó en un escritorio real; en Linux no hace clic) |
+| Sistemas | Mac | Mac (Windows experimental: en nuestra prueba en una computadora con Windows 11, conversó, abrió el Bloc de notas y pidió aprobación para hacer clic; en Linux no hace clic) |
 
 ## Hover × los demás proyectos de código abierto (revisados el 20/12/2026)
 
@@ -105,13 +105,13 @@ activado de forma predeterminada y una extensión de navegador que busca texto o
 
 ## Instalar Hover en cada sistema
 
-Hover no tiene un instalador listo para usar. Debes compilar el código de la carpeta `app/`. La primera compilación tarda de 5 a 10 minutos y ocupa unos 4 GB. Los pasos de abajo se basan en la documentación y el código de Hover 0.8.10. **No hemos ejecutado Hover en ninguno de los tres sistemas.** Usa una cuenta de prueba en tu equipo y mantén cerrados el correo y cualquier sesión de banca en línea.
+Hover no tiene un instalador listo para usar. Debes compilar el código de la carpeta `app/`. La primera compilación tarda de 5 a 10 minutos y ocupa unos 4 GB. Los pasos de abajo se basan en la documentación y el código de Hover 0.8.10. **Solo probamos Hover en una computadora con Windows 11, en una prueba breve el 20/12/2026 (resultado abajo). No lo probamos en Mac ni en Linux.** Usa una cuenta de prueba en tu equipo y mantén cerrados el correo y cualquier sesión de banca en línea.
 
 | | Mac (14 o posterior) | Windows 10 y 11 | Linux |
 |---|---|---|---|
-| Hace clic y escribe en otras apps | sí | código listo, **nunca se ejecutó en un equipo con Windows real** | no |
-| Se pausa al mover el mouse y se detiene al presionar Esc dos veces | sí | código listo, sin verificar | no |
-| Chat, búsqueda, Studio, puente MCP | sí | se espera que funcione, sin verificar | se espera que funcione, sin verificar |
+| Hace clic y escribe en otras apps | sí | En nuestra prueba, abrió el Bloc de notas y pidió aprobación para hacer clic. Una tarea más larga no se ejecutó. | no |
+| Se pausa al mover el mouse y se detiene al presionar Esc dos veces | sí | El código está listo. En nuestra prueba no pudimos medir su funcionamiento. | no |
+| Chat, búsqueda, Studio, puente MCP | sí | El chat funcionó en nuestra prueba. Nadie verificó la búsqueda, Studio ni el puente MCP | se espera que funcione, sin verificar |
 | Dónde guarda las claves | Keychain | Administrador de credenciales | solo en una variable de entorno o en `~/.env` |
 
 **En todos los sistemas** necesitas Node.js 24 o posterior y Rust 1.95 o posterior (instala Rust con `rustup`).
@@ -139,8 +139,18 @@ Hover no tiene un instalador listo para usar. Debes compilar el código de la ca
    npm ci --ignore-scripts --no-audit --no-fund
    npm run dev
    ```
+   En PowerShell, si la política de ejecución de scripts bloquea npm, usa npm.cmd en lugar de npm.
 4. A diferencia de Mac, no hay que otorgar permisos. Algunas funciones están desactivadas en Windows: operaciones por lotes en pestañas, control de monitores, comandos de ventana y comandos del sistema.
 5. Para generar un instalador sin firma (SmartScreen mostrará un aviso), ejecuta `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
+
+**Nuestra prueba en una computadora con Windows 11 (20/12/2026).** Usamos una cuenta de prueba, el modo Seguridad y Codex como motor mediante la suscripción a ChatGPT. Esto es lo que mostraron las capturas de pantalla:
+
+- Compiló con Node 24, Rust 1.100 y Visual Studio Build Tools 2022. En PowerShell, la política de ejecución de scripts bloqueó npm. Usar npm.cmd resolvió el problema.
+- Ctrl + Alt + Espacio abrió la barra con Codex y el modo Seguridad (Safety) ya activado. Respondió preguntas: "what is 2 + 2?" → "2 + 2 = 4."
+- "Open Notepad" abrió el Bloc de notas. Al hacer la misma solicitud en portugués ("abra o Bloco de Notas"), solo devolvió instrucciones para hacerlo.
+- "type hello in Notepad" mostró la tarjeta de aprobación (objetivo: el botón de nueva pestaña del Bloc de notas, riesgo del 20 %). No dimos la aprobación y la solicitud expiró sin que Hover actuara.
+- Una tarea más larga (los números del 1 al 40) solo devolvió texto. Por eso no pudimos medir la pausa al mover el mouse ni la respuesta al presionar Esc dos veces.
+- La barra de Hover no aparece en las capturas de pantalla, salvo si se usa HOVER_ALLOW_CAPTURE=1.
 
 ### Linux (versión preliminar sin clics)
 
@@ -228,6 +238,9 @@ a Internet.
 8. **Desactivar el servidor al terminar.** En PowerShell como administrador:
    `Stop-Service sshd; Set-Service sshd -StartupType Disabled`. Borra la línea de la clave en
    `C:\ProgramData\ssh\administrators_authorized_keys` y, si quieres, elimina la cuenta de prueba.
+
+
+Consejos de nuestra prueba. Hover solo puede ver la pantalla si la sesión de la cuenta de prueba está visible y desbloqueada (la pantalla de bloqueo produce una captura negra). Cuando una ventana de Escritorio remoto tiene el foco, recibe todas las pulsaciones, incluido el atajo de Hover. Cambia el foco a otra ventana antes de usarlo. Para verificar con una captura de pantalla, abre Hover con HOVER_ALLOW_CAPTURE=1. Los programas instalados por otra cuenta (como el npm global) pueden no estar en el PATH de la cuenta de prueba.
 
 ---
 

@@ -61,7 +61,7 @@ teste do computador, no modo Segurança e com a tecla Esc duas vezes como freio.
 | Lembra como fez | não | fluxos salvos depois de 2 acertos |
 | Como acha o botão | modelo próprio | lê os rótulos da janela; o Decision 2 do Google responde 5 perguntas por clique |
 | Instalador assinado | sim | não: você compila o código |
-| Sistemas | Mac | Mac (Windows experimental, nunca rodou num desktop real; Linux não clica) |
+| Sistemas | Mac | Mac (Windows experimental: no nosso teste num Windows 11 real ele conversou, abriu o Bloco de Notas e pediu aprovação para clicar; no Linux não clica) |
 
 ## Hover × os outros abertos (lido em 20/12/2026)
 
@@ -106,14 +106,13 @@ ligado de fábrica e uma extensão de navegador que procura texto escondido dand
 ## Instalar o Hover em cada sistema
 
 O Hover não tem instalador pronto: você compila o código da pasta `app/`. A primeira compilação leva de 5 a 10
-minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código do Hover 0.8.10. **Nós não rodamos o
-Hover em nenhum dos três sistemas.** Use uma conta de teste do computador, sem banco e e-mail abertos.
+minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código do Hover 0.8.10. **Rodamos o Hover só num Windows 11 real, num teste curto em 20/12/2026 (resultado abaixo); no Mac e no Linux, não.** Use uma conta de teste do computador, sem banco e e-mail abertos.
 
 | | Mac (14 ou mais novo) | Windows 10 e 11 | Linux |
 |---|---|---|---|
-| Clica e digita nos outros apps | sim | código pronto, **nunca rodou num Windows de verdade** | não |
-| Pausa ao mexer o mouse, para com Esc duas vezes | sim | código pronto, sem conferência | não |
-| Conversa, pesquisa, Studio, ponte MCP | sim | esperado, ninguém conferiu | esperado, ninguém conferiu |
+| Clica e digita nos outros apps | sim | no nosso teste: abriu o Bloco de Notas e pediu aprovação para clicar; uma tarefa mais longa não rodou | não |
+| Pausa ao mexer o mouse, para com Esc duas vezes | sim | código pronto; no nosso teste não deu para medir | não |
+| Conversa, pesquisa, Studio, ponte MCP | sim | a conversa funcionou no nosso teste; pesquisa, Studio e ponte MCP ninguém conferiu | esperado, ninguém conferiu |
 | Onde guarda as chaves | Keychain | Gerenciador de Credenciais | só variável de ambiente ou `~/.env` |
 
 **Em todos:** Node.js 24 ou mais novo e Rust 1.95 ou mais novo (instale o Rust pelo `rustup`).
@@ -145,9 +144,19 @@ Hover em nenhum dos três sistemas.** Use uma conta de teste do computador, sem 
    npm ci --ignore-scripts --no-audit --no-fund
    npm run dev
    ```
+   No PowerShell, se o npm for barrado pela política de scripts, use npm.cmd no lugar de npm.
 4. Não há permissões para dar, como no Mac. Algumas funções ficam desligadas no Windows: lotes de abas, controle de monitores, comandos de janela e comandos do sistema.
 5. Instalador próprio (sem assinatura, o SmartScreen avisa):
    `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
+
+**Nosso teste num Windows 11 real (20/12/2026).** Conta de teste, modo Segurança, cérebro Codex pela assinatura do ChatGPT. O que os prints mostraram:
+
+- Compilou com Node 24, Rust 1.100 e Visual Studio Build Tools 2022. No PowerShell, o npm foi barrado pela política de scripts; npm.cmd resolveu.
+- Ctrl + Alt + Espaço abriu a barra, já com Codex e o modo Segurança (Safety). Respondeu perguntas: "what is 2 + 2?" → "2 + 2 = 4."
+- "Open Notepad" abriu o Bloco de Notas. O mesmo pedido em português ("abra o Bloco de Notas") voltou só com instruções de como fazer.
+- "type hello in Notepad" mostrou o cartão de aprovação (alvo: o botão de nova aba do Bloco de Notas, risco 20%). Não aprovamos, e ele expirou sem agir.
+- Uma tarefa mais longa (os números de 1 a 40) voltou só com texto. Por isso a pausa ao mexer o mouse e o Esc duas vezes não puderam ser medidos.
+- A barra do Hover não aparece em capturas de tela, a não ser com HOVER_ALLOW_CAPTURE=1.
 
 ### Linux (prévia: não clica)
 
@@ -243,6 +252,9 @@ a internet.
 8. **Desligar depois.** No PowerShell de Administrador:
    `Stop-Service sshd; Set-Service sshd -StartupType Disabled`. Apague a linha da chave em
    `C:\ProgramData\ssh\administrators_authorized_keys` e, se quiser, a conta de teste.
+
+
+Dicas do nosso teste: o Hover só enxerga a tela se a conta de teste estiver na tela e desbloqueada (tela de bloqueio = print preto); uma janela de Área de Trabalho Remota em foco recebe todas as teclas, inclusive o atalho do Hover, então tire o foco dela antes; para conferir por print, abra o Hover com HOVER_ALLOW_CAPTURE=1; programas instalados por outra conta (como o npm global) podem não estar no PATH da conta de teste.
 
 ---
 

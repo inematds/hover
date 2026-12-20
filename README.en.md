@@ -62,7 +62,7 @@ test account on my computer, in Safety mode, with two presses of Esc as the emer
 | Remembers how it did it | no | workflows saved after 2 successful runs |
 | How it finds the button | its own model | reads window labels, and Google's Decision 2 answers 5 questions per click |
 | Signed installer | yes | no, you build it from source |
-| Operating systems | Mac | Mac (Windows support is experimental and has never run on a real desktop, and clicking is unavailable on Linux) |
+| Operating systems | Mac | Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover chatted, opened Notepad, and asked for approval to click. On Linux, it doesn't click.) |
 
 ## Hover × other open-source projects (reviewed December 20, 2026)
 
@@ -109,14 +109,14 @@ enabled by default, and a browser extension that looks for hidden text giving in
 
 Hover comes as source code that you build from the `app/` directory. The first build takes 5 to 10 minutes
 and uses about 4 GB of disk space. The steps below come from the Hover 0.8.10 documentation and source code.
-**We haven't run Hover on any of the three platforms.** Use a test account on your computer and close any banking
+**We ran Hover only on a physical Windows 11 computer in a short test on December 20, 2026 (results below). We didn't test it on Mac or Linux.** Use a test account on your computer and close any banking
 or email apps.
 
 | | Mac (macOS 14 or later) | Windows 10 and 11 | Linux |
 |---|---|---|---|
-| Clicks and types in other apps | Yes | Implemented, **never run on a real Windows machine** | No |
-| Pauses when you move the mouse and stops when you press Esc twice | Yes | Implemented, unverified | No |
-| Chat, search, Studio, MCP bridge | Yes | Expected to work, unverified | Expected to work, unverified |
+| Clicks and types in other apps | Yes | In our test, Hover opened Notepad and asked for approval to click. A longer task didn't run. | No |
+| Pauses when you move the mouse and stops when you press Esc twice | Yes | The code is ready. We couldn't measure its behavior in our test. | No |
+| Chat, search, Studio, MCP bridge | Yes | Chat worked in our test. Search, Studio, and the MCP bridge were untested. | Expected to work, unverified |
 | Where keys are stored | Keychain | Credential Manager | Environment variables or `~/.env` only |
 
 **On all platforms:** Node.js 24 or later and Rust 1.95 or later (install Rust with `rustup`).
@@ -148,9 +148,19 @@ or email apps.
    npm ci --ignore-scripts --no-audit --no-fund
    npm run dev
    ```
+   In PowerShell, if the script execution policy blocks npm, use npm.cmd instead of npm.
 4. Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands.
 5. To build a Windows installer, run the command below. The installer is unsigned, so SmartScreen displays a warning.
    `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
+
+**Our test on a physical Windows 11 computer (December 20, 2026).** We used a test account, Safety mode, and Codex through the ChatGPT subscription. Here's what the screenshots showed:
+
+- The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it.
+- Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected. When asked "what is 2 + 2?", it replied "2 + 2 = 4."
+- "Open Notepad" opened Notepad. The same request in Portuguese ("abra o Bloco de Notas") returned only instructions for how to do it.
+- "type hello in Notepad" displayed an approval card (target: Notepad's new tab button, risk: 20%). We didn't approve it, and the request expired without any action.
+- A longer task involving the numbers 1 through 40 returned only text. As a result, we couldn't test pausing by moving the mouse or pressing Esc twice.
+- The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.
 
 ### Linux (preview, no clicking)
 
@@ -234,6 +244,9 @@ Use this setup to let your agent (Claude Code or Codex, running on another compu
 8. **Disable SSH when you’re done.** Run this in an administrator PowerShell session:
    `Stop-Service sshd; Set-Service sshd -StartupType Disabled`. Delete the public key line from
    `C:\ProgramData\ssh\administrators_authorized_keys` and optionally remove the test account.
+
+
+Tips from our test: hover can see the screen only when the test account's desktop is visible and unlocked. The lock screen produces a black screenshot. A focused Remote Desktop window captures all keystrokes, including the Hover shortcut, so move focus away from it first. To verify the behavior with a screenshot, launch Hover with HOVER_ALLOW_CAPTURE=1. Programs installed by another account, such as a global npm installation, may be missing from the test account's PATH.
 
 ---
 

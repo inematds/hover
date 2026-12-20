@@ -389,7 +389,7 @@
 <tr><th>Conversa</th><td>voz ou texto</td><td>voz que ouve enquanto fala (Fish Audio ou Gemini, pagas por uso)</td></tr>
 <tr><th>Lembra como fez</th><td>não</td><td>fluxos salvos depois de 2 acertos</td></tr>
 <tr><th>Instalador pronto</th><td>sim</td><td>não: você monta a partir do código</td></tr>
-<tr><th>Sistemas</th><td>Mac</td><td>Mac (Windows com código pronto, mas nunca rodou num computador de verdade; no Linux não clica)</td></tr>
+<tr><th>Sistemas</th><td>Mac</td><td>Mac (Windows experimental: no nosso teste num Windows 11 real ele conversou, abriu o Bloco de Notas e pediu aprovação para clicar; no Linux não clica)</td></tr>
 </tbody>
 </table>
 </div>
@@ -687,7 +687,7 @@
 </div>
 <div class="bloco">
 <h3>Windows e Linux</h3>
-<p>No Windows, o código está pronto, mas nunca rodou num computador de verdade. No Linux, o app abre e não clica. Se você usa Linux, o comparar do kit mostra quem clica: o OpenSky e o open-skydive do Valen-Team.</p>
+<p>No Windows, rodamos um teste curto num computador real: ele conversou, abriu o Bloco de Notas e pediu aprovação antes de clicar, mas uma tarefa mais longa voltou só com texto. No Linux, o app abre e não clica. Se você usa Linux, o comparar do kit mostra quem clica: o OpenSky e o open-skydive do Valen-Team.</p>
 </div>
 </div>
 <p class="analogia"><b>Como no dia a dia:</b> um carro que já saiu da fábrica para uma cidade só. Nas outras, ele ainda está no papel.</p>
@@ -743,14 +743,14 @@
 <section id="instalar"><div class="wrap">
 <p class="kicker">Instalar</p>
 <h2>Como instalar o Hover no Mac, no Windows e no Linux</h2>
-<p class="sub">O Hover não tem instalador pronto: você monta o programa a partir do código da pasta app/. A primeira vez leva de 5 a 10 minutos e ocupa uns 4 GB. Os passos saem da documentação e do código do Hover 0.8.10. <strong>Nós não rodamos o Hover em nenhum dos três sistemas.</strong> Use uma conta de teste do computador, sem banco e e-mail abertos.</p>
+<p class="sub">O Hover não tem instalador pronto: você monta o programa a partir do código da pasta app/. A primeira vez leva de 5 a 10 minutos e ocupa uns 4 GB. Os passos saem da documentação e do código do Hover 0.8.10. <strong>Rodamos o Hover só num Windows 11 real, num teste curto em 20/12/2026 (resultado abaixo); no Mac e no Linux, não.</strong> Use uma conta de teste do computador, sem banco e e-mail abertos.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th></th><th>Mac (14 ou mais novo)</th><th>Windows 10 e 11</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><th>Clica e digita nos outros apps</th><td>sim</td><td>código pronto, nunca rodou num Windows de verdade</td><td>não</td></tr>
-<tr><th>Pausa ao mexer o mouse, para com Esc duas vezes</th><td>sim</td><td>código pronto, sem conferência</td><td>não</td></tr>
-<tr><th>Conversa, pesquisa, imagens, ponte MCP</th><td>sim</td><td>esperado, ninguém conferiu</td><td>esperado, ninguém conferiu</td></tr>
+<tr><th>Clica e digita nos outros apps</th><td>sim</td><td>no nosso teste: abriu o Bloco de Notas e pediu aprovação para clicar; uma tarefa mais longa não rodou</td><td>não</td></tr>
+<tr><th>Pausa ao mexer o mouse, para com Esc duas vezes</th><td>sim</td><td>código pronto; no nosso teste não deu para medir</td><td>não</td></tr>
+<tr><th>Conversa, pesquisa, imagens, ponte MCP</th><td>sim</td><td>a conversa funcionou no nosso teste; pesquisa, imagens e ponte MCP ninguém conferiu</td><td>esperado, ninguém conferiu</td></tr>
 <tr><th>Onde guarda as chaves</th><td>Keychain</td><td>Gerenciador de Credenciais</td><td>só no ambiente ou em ~/.env</td></tr>
 </tbody>
 </table>
@@ -779,7 +779,10 @@ npm run dev</pre></div>
 <div class="pedido"><pre>git clone https://github.com/inematds/hover; cd hover\app
 npm ci --ignore-scripts --no-audit --no-fund
 npm run dev</pre></div>
-<p class="mut">Não há permissões para dar, como no Mac. Algumas funções ficam desligadas no Windows: lotes de abas, controle de monitores, comandos de janela e comandos do sistema. O controle da tela nunca rodou num computador de verdade: espere surpresas.</p>
+<p class="mut">No PowerShell, se o npm for barrado pela política de scripts, use npm.cmd no lugar de npm.</p>
+<p class="mut">Não há permissões para dar, como no Mac. Algumas funções ficam desligadas no Windows: lotes de abas, controle de monitores, comandos de janela e comandos do sistema. No nosso teste, o controle da tela funcionou só em parte: espere surpresas.</p>
+<p class="mut"><strong>Nosso teste num Windows 11 real (20/12/2026).</strong> Conta de teste, modo Segurança, cérebro Codex pela assinatura do ChatGPT. O que os prints mostraram:</p>
+<ul class="mut" style="margin:8px 0 0 18px;line-height:1.55"><li>Compilou com Node 24, Rust 1.100 e Visual Studio Build Tools 2022. No PowerShell, o npm foi barrado pela política de scripts; npm.cmd resolveu.</li><li>Ctrl + Alt + Espaço abriu a barra, já com Codex e o modo Segurança (Safety). Respondeu perguntas: "what is 2 + 2?" → "2 + 2 = 4."</li><li>"Open Notepad" abriu o Bloco de Notas. O mesmo pedido em português ("abra o Bloco de Notas") voltou só com instruções de como fazer.</li><li>"type hello in Notepad" mostrou o cartão de aprovação (alvo: o botão de nova aba do Bloco de Notas, risco 20%). Não aprovamos, e ele expirou sem agir.</li><li>Uma tarefa mais longa (os números de 1 a 40) voltou só com texto. Por isso a pausa ao mexer o mouse e o Esc duas vezes não puderam ser medidos.</li><li>A barra do Hover não aparece em capturas de tela, a não ser com HOVER_ALLOW_CAPTURE=1.</li></ul>
 </div>
 <div class="bloco">
 <h3>Linux (prévia: não clica)</h3>

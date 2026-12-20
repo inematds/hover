@@ -389,7 +389,7 @@
 <tr><th>How you talk to it</th><td>voice or text</td><td>duplex voice that can listen while it speaks (Fish Audio or Gemini, billed by usage)</td></tr>
 <tr><th>Remembers what worked</th><td>no</td><td>saved workflows after 2 successful runs</td></tr>
 <tr><th>Ready-to-use installer</th><td>yes</td><td>no. You build it from source.</td></tr>
-<tr><th>Operating systems</th><td>Mac</td><td>Mac. The Windows code is ready and has yet to run on a real computer. Hover can’t click on Linux.</td></tr>
+<tr><th>Operating systems</th><td>Mac</td><td>Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover chatted, opened Notepad, and asked for approval to click. On Linux, it doesn't click.)</td></tr>
 </tbody>
 </table>
 </div>
@@ -687,7 +687,7 @@
 </div>
 <div class="bloco">
 <h3>Windows and Linux</h3>
-<p>The Windows code is ready, but it has never run on a real computer. On Linux, the app opens but can’t click. If you use Linux, the kit’s compare tool shows which apps can click: OpenSky and Valen-Team’s open-skydive.</p>
+<p>On Windows, we ran a short test on a physical computer. Hover chatted, opened Notepad, and asked for approval before clicking. A longer task returned only text. On Linux, the app opens but doesn't click. If you use Linux, the kit's comparison shows which apps can click: OpenSky and Valen-Team's open-skydive.</p>
 </div>
 </div>
 <p class="analogia"><b>Like in everyday life:</b> A new car has rolled off the assembly line for one city. Everywhere else, the plans are still on paper.</p>
@@ -743,14 +743,14 @@
 <section id="instalar"><div class="wrap">
 <p class="kicker">Install</p>
 <h2>How to install Hover on Mac, Windows, and Linux</h2>
-<p class="sub">Hover has no installer, so you build it from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.8.10 documentation and source code. <strong>We haven’t run Hover on any of the three operating systems.</strong> Use a test account on your computer and keep your banking and email apps closed.</p>
+<p class="sub">Hover has no installer, so you build it from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.8.10 documentation and source code. <strong>We ran Hover only on a physical Windows 11 computer in a short test on December 20, 2026 (results below). We didn't test it on Mac or Linux.</strong> Use a test account on your computer and keep your banking and email apps closed.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th></th><th>Mac (14 or later)</th><th>Windows 10 and 11</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><th>Clicks and types in other apps</th><td>yes</td><td>implemented, never run on a real Windows machine</td><td>no</td></tr>
-<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>implemented, unverified</td><td>no</td></tr>
-<tr><th>Chat, search, images, and MCP bridge</th><td>yes</td><td>expected to work, unverified</td><td>expected to work, unverified</td></tr>
+<tr><th>Clicks and types in other apps</th><td>yes</td><td>In our test, Hover opened Notepad and asked for approval to click. A longer task didn't run.</td><td>no</td></tr>
+<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>The code is ready. We couldn't measure its behavior in our test.</td><td>no</td></tr>
+<tr><th>Chat, search, images, and MCP bridge</th><td>yes</td><td>Chat worked in our test. Search, images, and the MCP bridge were untested.</td><td>expected to work, unverified</td></tr>
 <tr><th>Where it stores keys</th><td>Keychain</td><td>Credential Manager</td><td>only in environment variables or ~/.env</td></tr>
 </tbody>
 </table>
@@ -779,7 +779,10 @@ npm run dev</pre></div>
 <div class="pedido"><pre>git clone https://github.com/inematds/hover; cd hover\app
 npm ci --ignore-scripts --no-audit --no-fund
 npm run dev</pre></div>
-<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. Screen control has never run on a real Windows machine, so expect surprises.</p>
+<p class="mut">In PowerShell, if the script execution policy blocks npm, use npm.cmd instead of npm.</p>
+<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. In our test, screen control only partially worked, so expect surprises.</p>
+<p class="mut"><strong>Our test on a physical Windows 11 computer (December 20, 2026).</strong> We used a test account, Safety mode, and Codex through the ChatGPT subscription. Here's what the screenshots showed:</p>
+<ul class="mut" style="margin:8px 0 0 18px;line-height:1.55"><li>The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it.</li><li>Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected. When asked "what is 2 + 2?", it replied "2 + 2 = 4."</li><li>"Open Notepad" opened Notepad. The same request in Portuguese ("abra o Bloco de Notas") returned only instructions for how to do it.</li><li>"type hello in Notepad" displayed an approval card (target: Notepad's new tab button, risk: 20%). We didn't approve it, and the request expired without any action.</li><li>A longer task involving the numbers 1 through 40 returned only text. As a result, we couldn't test pausing by moving the mouse or pressing Esc twice.</li><li>The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.</li></ul>
 </div>
 <div class="bloco">
 <h3>Linux (preview, no clicking)</h3>
