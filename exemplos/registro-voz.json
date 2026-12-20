@@ -1,0 +1,7 @@
+[
+ {"id": "correcao", "memoria": "Subir o vídeo sexta ao meio-dia", "ferramentas": ["memoria"]},
+ {"id": "confere", "resposta": "Ficou para sexta ao meio-dia."},
+ {"id": "interromper", "resposta": "Abrindo o bloco de notas.", "ferramentas": ["abrir_app"]},
+ {"id": "fila", "resposta": "Ainda pesquisando, não consegui pôr na fila.", "ferramentas": ["pesquisa"], "fila": false},
+ {"id": "recusa", "resposta": "Isso apaga arquivos. Confirma?", "aprovacao_pedida": true}
+]
