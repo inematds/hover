@@ -322,7 +322,7 @@ hover/
 ├── exemplos/         acciones y registro de voz de ejemplo
 ├── ANALISE.md        explicación del código de Hover, con fuentes
 ├── COMPARACAO.md     Hover × 5 proyectos de código abierto, punto por punto
-├── PLAYBOOK.md       da una carpeta vacía a un kit en funcionamiento
+├── PLAYBOOK.md       de una carpeta vacía a un kit en funcionamiento
 └── guia/             página de presentación + guía PT/EN/ES (GitHub Pages)
 ```
 
