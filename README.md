@@ -14,7 +14,7 @@ voz e deixa você interromper. Depois de acertar uma tarefa duas vezes, ele guar
 
 Este repositório traz:
 
-- **o código do Hover** na pasta [`app/`](app/) (versão 0.8.10, licença MIT, com o aviso de copyright original);
+- **o código do Hover** na pasta [`app/`](app/) (versão 0.9.1, de 22/12/2026, licença MIT, com o aviso de copyright original);
 - **a análise do código em português** ([ANALISE.md](ANALISE.md)): como ele decide cada clique, os freios, o que sai
   do computador e os riscos, cada fato com o arquivo de onde veio;
 - **a comparação** com o Skydive e com mais 5 projetos abertos do mesmo tipo ([COMPARACAO.md](COMPARACAO.md));
@@ -29,7 +29,7 @@ Este repositório traz:
 | `voz` | teste de voz que roda sem você: um agente faz o papel do usuário e o kit confere o gabarito |
 | `raiox` | nota de 0 a 10 para qualquer repositório de agente, antes de instalar (mede se dá para conferir) |
 
-> A gente **leu** o código do Hover e dos outros, e rodou o kit. **Não testamos** o Hover nem o Skydive num computador.
+> A gente **leu** o código do Hover e dos outros, e rodou o kit. O Hover, rodamos só num teste curto num Windows 11 real, na versão 0.8.10. O Skydive, não testamos.
 > Os números de velocidade e custo citados são do próprio projeto, medidos num Mac e numa janela de teste.
 
 ## 📖 Guia de uso
@@ -49,7 +49,7 @@ quanto custa e os riscos. Não instale nada antes do meu sim. Primeiro me pergun
 Windows ou Linux), se eu tenho assinatura do ChatGPT ou do Claude, se eu aceito pagar API e se eu quero que nada
 da tela saia do computador. Baixe o repositório numa pasta minha, rode os testes do kit e me mostre que passaram.
 Rode "python3 -m kit comparar" e "python3 -m kit montar" com as minhas respostas e me explique o resultado.
-Só depois, com o meu sim, me guie para compilar o Hover a partir da pasta app/, um passo por vez, numa conta de
+Só depois, com o meu sim, me guie para instalar o Hover (instalador ou pasta app/), um passo por vez, numa conta de
 teste do computador, no modo Segurança e com a tecla Esc duas vezes como freio.
 ```
 
@@ -62,17 +62,17 @@ teste do computador, no modo Segurança e com a tecla Esc duas vezes como freio.
 | Conversa | voz ou texto | voz que ouve enquanto fala (Fish Audio ou Gemini, pagas por uso) |
 | Lembra como fez | não | fluxos salvos depois de 2 acertos |
 | Como acha o botão | modelo próprio | lê os rótulos da janela; o Decision 2 do Google responde 5 perguntas por clique |
-| Instalador assinado | sim | não: você compila o código |
-| Sistemas | Mac | Mac (Windows experimental: no nosso teste num Windows 11 real ele conversou, abriu o Bloco de Notas e pediu aprovação para clicar; no Linux não clica) |
+| Instalador assinado | sim | no Mac, sim (desde a 0.8.12); no Windows há instalador, sem assinatura |
+| Sistemas | Mac | Mac (Windows experimental: no nosso teste num Windows 11 real ele conversou, abriu o Bloco de Notas e pediu aprovação para clicar; no Linux, só uma prévia no Hyprland, que você precisa ligar) |
 
-## Hover × os outros abertos (lido em 20/12/2026)
+## Hover × os outros abertos (lido em 20/12/2026; Hover em 22/12/2026)
 
 `python3 -m kit comparar --tabela`
 
 ```text
 Projeto                       Mac  Windows  Linux    Assinatura    Voz duplex  Voz local  Fluxos  MCP  Nota
 Skydive (OpenAI, oficial)     sim  não      não      chatgpt-pro   não         não        não     não  -
-Hover                         sim  parcial  não      codex+claude  sim         não        sim     sim  8/10
+Hover                         sim  parcial  parcial  codex+claude  sim         não        sim     sim  8/10
 FreeFall                      sim  parcial  parcial  codex         sim         sim        sim     sim  8/10
 OpenSky                       sim  sim      sim      codex         não         sim        sim     não  9/10
 open-skydive (Anil-matcha)    sim  parcial  parcial  codex+claude  não         sim        sim     sim  9/10
@@ -85,7 +85,31 @@ manda dados), não se o programa é seguro. "Fluxos" = memória ou fluxos salvos
 
 **Só o Hover tem:** pesquisa na web pelo Firecrawl, imagens no Studio, Gmail e Agenda, bloqueio de janela anônima
 ligado de fábrica e uma extensão de navegador que procura texto escondido dando ordens à IA.
-**O Hover não tem:** voz transcrita no próprio computador, instalador pronto, controle no Linux.
+**O Hover não tem:** voz transcrita no próprio computador, instalador assinado no Windows, controle no Linux fora do Hyprland.
+
+## O que mudou da 0.8.10 para a 0.9.1
+
+A pasta `app/` foi atualizada em 22/12/2026, com 63 alterações do projeto original. O que muda para você:
+
+- **Instalador pronto** para Mac (assinado, segundo o projeto) e Windows (sem assinatura).
+- **Freios:** parar e Esc duas vezes cancelam o pedido também enquanto o Hover decide. Se algo interrompe depois do seu sim, ele espera e confere o alvo de novo.
+- **Windows:** só abre programas que reconhece e não tira print quando não consegue ler a janela inteira.
+- **Linux:** clica no Hyprland, em prévia que você precisa ligar.
+- **Voz:** teste de microfone antes da chamada e botão de segurar para falar.
+- **Celular:** pedir um clique pelo telefone e aprovar no computador (prévia).
+- **O que não mudou no código:** 45 segundos para aprovar, Esc duas vezes em até 480 ms, 12 passos por tarefa e as mesmas notas de corte das 5 perguntas.
+
+## O que este repositório tem e o projeto original não
+
+No código do app não criamos função nova: a pasta `app/` é a deles, com três ajustes pequenos nossos (uma chave falsa de teste montada na hora, o README sem os links de três documentos que não copiamos e esses documentos de fora). O que é nosso está em volta:
+
+- **Um teste do app inteiro num Windows 11 real**, com assinatura do ChatGPT, atalho, conversa, "Open Notepad" e cartão de aprovação. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste.
+- **Um defeito que eles não registram:** o pedido em português não virou ação ("abra o Bloco de Notas" voltou só com instruções). No código da 0.9.1 não achamos regra em português.
+- **O kit em Python**, que vale para qualquer agente: comparar 7 projetos, as 5 perguntas antes do clique, a nota de 0 a 10 do repositório e o gabarito do teste de voz.
+- **A análise do código com arquivo e linha**, inclusive onde a documentação deles e o código não batem.
+- **O passo a passo para testar num Windows pela rede**, e tudo em português, inglês e espanhol.
+
+**Onde eles estão na frente:** instaladores, controle no Linux, celular, voz e o teste automático do app a cada mudança.
 
 ## O processo, do início ao fim (9 passos)
 
@@ -101,25 +125,35 @@ ligado de fábrica e uma extensão de navegador que procura texto escondido dand
 | 6 | Raio-x | `python3 -m kit raiox app` → nota de 0 a 10 e os pontos para ler | ⚙️ |
 | 7 | Portão em qualquer agente | `python3 -m kit portao exemplos/acao-pagar.json` → `PERGUNTAR` (código de saída 1; 3 = bloquear) | ⚙️ |
 | 8 | Teste de voz | `python3 -m kit voz roteiro` (falas) → seu agente roda → `python3 -m kit voz conferir registro.json` | 🤖 + ⚙️ |
-| 9 | Compilar e usar (só no Mac) | `cd app && npm ci --ignore-scripts && npm run dev`, numa conta de teste, modo Segurança, Esc duas vezes | 🧠 |
+| 9 | Instalar e usar (melhor no Mac) | instalador do projeto original, ou `cd app && npm ci --ignore-scripts && npm run dev`, numa conta de teste, modo Segurança, Esc duas vezes | 🧠 |
 
 ---
 
 ## Instalar o Hover em cada sistema
 
-O Hover não tem instalador pronto: você compila o código da pasta `app/`. A primeira compilação leva de 5 a 10
-minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código do Hover 0.8.10. **Rodamos o Hover só num Windows 11 real, num teste curto em 20/12/2026 (resultado abaixo); no Mac e no Linux, não.** Use uma conta de teste do computador, sem banco e e-mail abertos.
+Há dois caminhos. **Instalador pronto** (Mac e Windows): baixe na [página de versões do projeto original](https://github.com/promptadvisers/hover/releases/latest). **Compilar o código** da pasta `app/`: a primeira vez leva de 5 a 10 minutos e ocupa uns 4 GB; no Linux é o único jeito. Os passos abaixo saem da documentação e do código do Hover 0.9.1. **Rodamos o Hover só num Windows 11 real, num teste curto em 20/12/2026, compilando a versão 0.8.10 (resultado abaixo); no Mac e no Linux, não. Ainda não repetimos o teste na 0.9.1.** Use uma conta de teste do computador, sem banco e e-mail abertos.
+
+| Instalador da 0.9.1 | Assinatura do fabricante | O que conferimos em 22/12/2026 |
+|---|---|---|
+| Mac (`Hover-macOS.dmg`) | o projeto diz que é assinado e aprovado pela Apple | o arquivo bate com o código de conferência publicado (SHA-256) e com o atestado de origem do GitHub |
+| Windows (`x64-setup.exe` e `arm64-setup.exe`) | não tem: o Windows pode avisar "editor desconhecido" ou barrar | os dois batem com o SHA-256 e com o atestado do GitHub |
+
+Não abrimos nem instalamos esses arquivos. Se o Windows barrar, não desligue a proteção: compile pelo código.
 
 | | Mac (14 ou mais novo) | Windows 10 e 11 | Linux |
 |---|---|---|---|
-| Clica e digita nos outros apps | sim | no nosso teste: abriu o Bloco de Notas e pediu aprovação para clicar; uma tarefa mais longa não rodou | não |
-| Pausa ao mexer o mouse, para com Esc duas vezes | sim | código pronto; no nosso teste não deu para medir | não |
+| Clica e digita nos outros apps | sim | no nosso teste: abriu o Bloco de Notas e pediu aprovação para clicar; uma tarefa mais longa não rodou | só no Hyprland, em prévia que você liga; o projeto testou com janelas de teste |
+| Pausa ao mexer o mouse, para com Esc duas vezes | sim | código pronto; no nosso teste não deu para medir | só na prévia do Hyprland, sem conferência com teclado e mouse de verdade |
 | Conversa, pesquisa, Studio, ponte MCP | sim | a conversa funcionou no nosso teste; pesquisa, Studio e ponte MCP ninguém conferiu | esperado, ninguém conferiu |
 | Onde guarda as chaves | Keychain | Gerenciador de Credenciais | só variável de ambiente ou `~/.env` |
 
-**Em todos:** Node.js 24 ou mais novo e Rust 1.95 ou mais novo (instale o Rust pelo `rustup`).
+**Para compilar, em todos:** Node.js 24 ou mais novo e Rust 1.95 ou mais novo (instale o Rust pelo `rustup`).
 
 ### Mac
+
+**Com o instalador:** abra o `Hover-macOS.dmg`, arraste o Hover para Aplicativos e siga para as permissões (passo 4). A permissão vai para o próprio Hover.
+
+**Pelo código:**
 
 1. No Terminal: `xcode-select --install` (ferramentas de compilação da Apple).
 2. Instale o Node.js 24+ (site do Node ou `brew install node`) e o Rust (`curl https://sh.rustup.rs -sSf | sh`).
@@ -137,6 +171,10 @@ minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código d
 
 ### Windows (experimental)
 
+**Com o instalador:** veja o tipo do processador em Configurações > Sistema > Sobre. Intel ou AMD usa o `x64`; Snapdragon usa o `arm64`. Rode o instalador e abra o Hover pelo menu Iniciar.
+
+**Pelo código:**
+
 1. Instale o **Visual Studio Build Tools** com "Desenvolvimento para desktop com C++" (traz o MSVC e o Windows SDK).
    O **WebView2** já vem no Windows 11; no 10, instale pelo site da Microsoft.
 2. Instale o Node.js 24+ e o Rust (`rustup-init.exe` do site do Rust).
@@ -147,11 +185,11 @@ minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código d
    npm run dev
    ```
    No PowerShell, se o npm for barrado pela política de scripts, use npm.cmd no lugar de npm.
-4. Não há permissões para dar, como no Mac. Algumas funções ficam desligadas no Windows: lotes de abas, controle de monitores, comandos de janela e comandos do sistema.
+4. Não há permissões para dar, como no Mac. Algumas funções ficam desligadas no Windows: lotes de abas, controle de monitores, comandos de janela e comandos do sistema. Desde a 0.9.0, o Hover só abre no Windows os programas que ele reconhece; se não abrir, abra você e peça de novo.
 5. Instalador próprio (sem assinatura, o SmartScreen avisa):
    `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
 
-**Nosso teste num Windows 11 real (20/12/2026).** Conta de teste, modo Segurança, cérebro Codex pela assinatura do ChatGPT. O que os prints mostraram:
+**Nosso teste num Windows 11 real (20/12/2026, versão 0.8.10).** Conta de teste, modo Segurança, cérebro Codex pela assinatura do ChatGPT. O que os prints mostraram:
 
 - Compilou com Node 24, Rust 1.100 e Visual Studio Build Tools 2022. No PowerShell, o npm foi barrado pela política de scripts; npm.cmd resolveu.
 - Ctrl + Alt + Espaço abriu a barra, já com Codex e o modo Segurança (Safety). Respondeu perguntas: "what is 2 + 2?" → "2 + 2 = 4."
@@ -160,7 +198,7 @@ minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código d
 - Uma tarefa mais longa (os números de 1 a 40) voltou só com texto. Por isso a pausa ao mexer o mouse e o Esc duas vezes não puderam ser medidos.
 - A barra do Hover não aparece em capturas de tela, a não ser com HOVER_ALLOW_CAPTURE=1.
 
-### Linux (prévia: não clica)
+### Linux (prévia: só clica no Hyprland)
 
 1. Ubuntu ou Debian:
    ```sh
@@ -169,7 +207,8 @@ minutos e ocupa uns 4 GB. Os passos abaixo saem da documentação e do código d
    ```
    Fedora e Arch: lista em [app/docs/LINUX.md](app/docs/LINUX.md).
 2. Node.js 24+ e Rust, depois os mesmos `git clone`, `npm ci` e `npm run dev`.
-3. No Linux devem funcionar, mas ninguém conferiu: a conversa com o modelo, a memória, a pesquisa, o Studio e a ponte MCP. Ele não lê nem controla outras janelas, e o atalho global só funciona no X11 (no Wayland, não).
+3. No Linux devem funcionar, mas ninguém conferiu: a conversa com o modelo, a memória, a pesquisa, o Studio e a ponte MCP. O atalho global só funciona no X11 (no Wayland, não).
+4. **Para ele clicar e digitar:** só no Hyprland 0.55 ou mais novo, abrindo com `HOVER_HYPRLAND_CONTROL=1 npm run dev` e com o `at-spi2-core` instalado (e o `grim`, para prints). O projeto só testou com janelas de teste: use uma sessão separada. Nos outros ambientes, ele não lê nem controla outras janelas.
 
 **Conferir o que o Hover enxerga**, sem abrir o app (na pasta `app/`):
 `cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor`. Lista os modelos, as chaves e os
@@ -187,15 +226,19 @@ servidores locais que ele encontrou.
    + <kbd>Espaço</kbd>. Se o atalho já for de outro programa, troque com `HOVER_SHORTCUT="Ctrl+Shift+H"` ou clique no
    ícone da barra de menus (no Windows, na bandeja do sistema).
 3. **Primeiro pedido, no modo Segurança (no app, Safety):** no Mac, "Open Notes" e depois "escreva olá"; no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.
-4. **Os freios (no Mac; no Windows o código existe, sem conferência; no Linux não existem):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
+4. **Os freios (no Mac; no Windows o código existe, sem conferência; no Linux, só na prévia do Hyprland):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. Desde a 0.9.0, eles valem também enquanto o Hover ainda decide o que fazer. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos: ele confere o alvo de novo antes de agir. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
 5. **Tarefas maiores, no Console:** pesquisa na web (precisa de chave do Firecrawl), tabela exportada, imagem no
    Studio (precisa de chave do Google AI Studio).
 6. **Voz (opcional):** Fish Audio (chave da Fish) ou Gemini Live (chave do Google). Sem chave, você usa por texto.
-   Use fone de ouvido.
+   Use fone de ouvido. Antes da chamada, dá para testar o microfone; na barra, segure **Hold to talk** para falar e
+   solte para silenciar.
 7. **Fluxo salvo:** depois de uma tarefa dar certo duas vezes, o Hover oferece guardar ("Salve este fluxo como
    Manchetes do dia"). Ele guia os próximos passos, mas não aprova nada sozinho e não tem ganho de velocidade medido.
 8. **Ligar seu agente ao Hover (opcional):** **Connections > Integrations > Local bridge > Start bridge** liga o
    Claude Code, o Codex ou o VS Code às ferramentas do Hover. Cada ação na tela pedida por eles espera o seu sim.
+   Existe uma opção, desligada de fábrica, que dispensa o cartão nos passos de rotina no modo YOLO: deixe desligada.
+9. **Celular (prévia, opcional):** pelo Tailscale, você pede no telefone o clique num botão e aprova no computador. O
+   telefone não vê a tela nem aprova. O próprio projeto ainda não testou com um aparelho de verdade.
 
 **A chave do Google** (`GOOGLE_API_KEY`) liga a Decisão 2 (a checagem de cada clique), a voz do Gemini e as imagens.
 Entrar com o Google pelo Antigravity (`agy login`) só liga o agente dele às ferramentas do Hover; não libera nada disso.
@@ -209,8 +252,8 @@ Entrar com o Google pelo Antigravity (`agy login`) só liga o agente dele às fe
 ## Testar o Hover num Windows pela rede (SSH)
 
 Para quem quer deixar o seu agente (Claude Code ou Codex, rodando em outro computador) instalar e testar o Hover
-num Windows. O controle do Windows **nunca foi conferido num computador de verdade**: é um teste, numa máquina e
-numa conta separadas.
+num Windows. O controle do Windows é experimental, e o nosso teste conferiu só uma parte: use uma máquina e uma conta
+separadas.
 
 **Um ponto que muda o jeito de testar:** um programa aberto pelo SSH roda numa sessão sem tela. O Hover precisa
 enxergar a área de trabalho, então aberto direto pelo SSH ele não vê nem clica. O SSH serve para instalar, compilar e
@@ -286,7 +329,7 @@ Xcode. Leva de 5 a 10 minutos e uns 4 GB na primeira vez. Instruções completas
 
 ```text
 hover/
-├── app/              código do Hover 0.8.10 (MIT, copyright original em app/LICENSE)
+├── app/              código do Hover 0.9.1 (MIT, copyright original em app/LICENSE)
 ├── kit/              comparar, montar, portao, fluxos, testevoz, raiox (Python puro)
 ├── tests/            66 testes
 ├── exemplos/         ações e registro de voz de exemplo

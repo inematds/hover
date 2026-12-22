@@ -56,6 +56,12 @@ pub fn preview(request: &str, context: Context) -> Preview {
             );
         }
     }
+    if chrome::named_tab(request).is_some() {
+        return Preview {
+            reads_screen: true,
+            ..fixed("browser.close_named_tab", "")
+        };
+    }
     let command = workflow::command(request);
     let goal = match &command {
         Some(workflow::Command::Save(name)) => {
@@ -147,6 +153,14 @@ pub fn preview(request: &str, context: Context) -> Preview {
     }
     if let Some(nav) = navigation {
         return fixed("navigation.launch", nav.target());
+    }
+    if named_button(goal).is_some() {
+        return Preview {
+            reads_screen: true,
+            deterministic: true,
+            route: "lane.desktop.click",
+            detail: String::new(),
+        };
     }
     if ordered.is_some() {
         return fixed("click.sequence", "");

@@ -10,6 +10,7 @@ pub mod guard;
 pub mod mcp;
 pub mod model;
 pub mod navigation;
+pub mod phone;
 pub mod platform;
 pub mod providers;
 pub mod settings;
@@ -21,6 +22,7 @@ pub mod fish;
 #[cfg(feature = "desktop")]
 pub mod shell;
 pub mod store;
+pub mod theme;
 pub mod tools;
 pub mod trace;
 pub mod utterance;

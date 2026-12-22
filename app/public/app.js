@@ -1,4 +1,5 @@
-import { desktopAccess, accessPrompt } from './access.js'
+import { holdToTalk } from './hold-to-talk.js'
+import { desktopAccess, accessPrompt, desktopHint } from './access.js'
 import { widgetGesture } from './widget.js'
 import { fishService, voiceControls } from './voice-controls.js'
 import { invoke } from '@tauri-apps/api/core'
@@ -26,7 +27,9 @@ import { Conversation } from './audio.js'
 import { voiceLine, reviseSpeech, finishSpeech } from './voice-receipts.js'
 import { consoleUI } from './console.js'
 import { renderMarkdown } from './markdown.js'
-import { codexModelLabel, codexModelPicker } from './chat-controls.js'
+import { applyTheme, startTheme } from './theme.js'
+import { hasModelChoice, modelLabel, modelPicker } from './chat-controls.js'
+import { affectedWaylandSelects, installWaylandSelects } from './wayland-select.js'
 
 const surfaces = { widget, overlay, confirm, console: consoleView }
 const rawSurface =
@@ -36,14 +39,18 @@ const rawSurface =
 const surface = Object.hasOwn(surfaces, rawSurface) ? rawSurface : 'console'
 const main = surface === 'console',
   floating = surface === 'widget'
+startTheme()
 document.body.dataset.surface = surface
 $('#app').innerHTML = surfaces[surface]()
 const send = (op, data = {}) => invoke('control', { op, data })
+if (!main && !floating) send('appearance').then(applyTheme, () => {})
 let noticeTimer,
   ui,
   state,
+  waylandSelects,
   voice,
   voiceUI,
+  releaseTalk,
   muted = false,
   voiceText = '',
   connected = false,
@@ -158,8 +165,10 @@ function setWidgetView(next, native = false) {
     }
     return
   }
+  releaseTalk?.()
   const previous = widgetView
   widgetView = next
+  waylandSelects?.close({ restore: false })
   const expanded = next === 'expanded'
   const controls = $('.instrument')
   const resting = next === 'rest' || next === 'pebble'
@@ -305,7 +314,7 @@ async function refreshChats() {
   if (version === feedVersion) showChats(index)
 }
 async function changeChat(action, id) {
-  if (action === 'new_chat' && floating && voice.open) await voice.end()
+  if (action === 'new_chat' && floating) await endVoice()
   await send(action, id === undefined ? {} : { id })
 }
 let feedFrame = 0,
@@ -359,6 +368,7 @@ function renderFeed() {
             !media && item.tab
               ? `<div class="feed-actions"><button type="button" class="soft feed-btn" data-open-tab="${safe(item.tab)}">Open ${safe(item.tab)}</button></div>`
               : ''
+          const hint = item.kind === 'error' ? desktopHint(item.text) : ''
           const speaker = item.speech
             ? ` role="group" aria-label="${item.kind === 'user' ? 'Your voice' : 'Hover reply'}"`
             : ''
@@ -373,7 +383,7 @@ function renderFeed() {
           } else {
             text = `<p>${safe(plain(item.text))}</p>`
           }
-          return `<div class="feed-msg ${safe(item.kind)}"${speaker}>${item.via ? routeNote(item.via, item.trace) : ''}${item.interrupted ? '<small>Interrupted</small>' : ''}${text}${media}${driveBtn}${productBtn}${others}${editBtn}${tabBtn}</div>`
+          return `<div class="feed-msg ${safe(item.kind)}"${speaker}>${item.via ? routeNote(item.via, item.trace) : ''}${item.interrupted ? '<small>Interrupted</small>' : ''}${text}${hint ? `<div class="stop-help">${safe(hint)}</div>` : ''}${media}${driveBtn}${productBtn}${others}${editBtn}${tabBtn}</div>`
         })
         .join('')
     : `<div class="feed-empty">Ask a question, speak with the mic, or run any desktop or Studio action.</div>`
@@ -514,8 +524,9 @@ async function chooseMode(mode, setup = false) {
 async function chooseModel(field, choice) {
   if (preferenceChange || (floating ? voice?.open : connected) || state.state !== 'idle')
     throw new Error('Finish the current task or call before changing the model.')
-  if (choice === (field === 'vessel' ? executionChoice(state.prefs) : state.prefs[field]) &&
-      (field !== 'codex_model' || state.prefs.codex_preset === 'standard')) return
+  const now = field === 'vessel' ? executionChoice(state.prefs)
+    : field === 'model' ? state.prefs[state.prefs.vessel + '_model'] : state.prefs[field]
+  if (choice === now && (field !== 'model' || executionChoice(state.prefs) === state.prefs.vessel)) return
   preferenceChange = send('select_model', { field, choice, expected: state.settings_id }).then(refresh)
   renderStatus()
   try {
@@ -526,14 +537,26 @@ async function chooseModel(field, choice) {
     if (floating) {
       $('#widget-planner').value = executionChoice(state.prefs)
       $('#widget-voice').value = state.prefs.voice
+      waylandSelects?.sync()
     }
   }
 }
-function showCodexPicker() {
-  if (state.prefs.vessel !== 'codex' || state.prefs.local_only || preferenceChange ||
+const canPickModel = (p) => hasModelChoice(p) && (!p.local_only || p.vessel === 'local')
+function showModelPicker() {
+  if (!canPickModel(state.prefs) || preferenceChange ||
       state.state !== 'idle' || (floating ? voice.open : connected)) return
   if (floating) setWidgetView('expanded')
-  codexModelPicker($('#dialog'), state.prefs, () => send('list_models'), chooseModel)
+  const expected = state.settings_id
+  const unchanged = () => {
+    if (expected !== state.settings_id) throw Error('Settings changed. Reopen the model picker.')
+  }
+  modelPicker($('#dialog'), state.prefs, () => {
+    unchanged()
+    return send('list_models', { expected })
+  }, (field, choice) => {
+    unchanged()
+    return chooseModel(field, choice)
+  })
 }
 const modeHints = {
   dry_run: 'I’ll show you where I’d click.',
@@ -632,12 +655,12 @@ function renderStatus() {
   $('#chat-picker').disabled = chatBusy || !!live || (chats?.chats.length || 0) < 2
   $('.clear-chat').disabled = chatBusy || !!live || !(activeChat?.filled || (floating && feedItems.length))
   const chatModel = $('.chat-model')
-  chatModel.hidden = state.prefs.vessel !== 'codex' || (floating && widgetView !== 'expanded')
-  chatModel.disabled = chatBusy || !!live || state.prefs.local_only
+  chatModel.hidden = !hasModelChoice(state.prefs) || (floating && widgetView !== 'expanded')
+  chatModel.disabled = chatBusy || !!live || !canPickModel(state.prefs)
   if (!chatModel.hidden) {
-    const label = codexModelLabel(state.prefs)
+    const label = modelLabel(state.prefs)
     chatModel.querySelector('span').textContent = label
-    chatModel.title = `Change Codex model · ${label}`
+    chatModel.title = `Change model · ${label}`
     chatModel.setAttribute('aria-label', chatModel.title)
   }
   $('.resume').hidden = status !== 'paused'
@@ -699,6 +722,12 @@ function renderStatus() {
     $('.mini-status').hidden = status === 'idle' && !live && !setupStatus && !compact
     $('.instrument').classList.toggle('chat-model-visible', !chatModel.hidden)
     $('.instrument').classList.toggle('listening', !!live && !voice?.muted)
+    const hold = $('.hold-talk')
+    hold.title = voice?.service === 'duplex'
+      ? 'Hold until the action starts. Duplex blocks new actions on mute. Maximum 30 seconds.'
+      : 'Hold to talk for up to 30 seconds. Release to mute.'
+    hold.hidden = !compact || status !== 'idle' || !voice?.ready || !(voice.muted || voice.hold)
+    if (hold.hidden || !voice.hold) releaseTalk?.()
     if (compact) fitPill()
   }
   const mic = $('.mic')
@@ -744,14 +773,39 @@ function renderStatus() {
     for (const link of all('.screen-link')) link.classList.toggle('sharing', !!state.prefs.screen)
   }
   voiceUI?.update()
+  waylandSelects?.sync()
 }
+function ensureWaylandSelects() {
+  if (waylandSelects || !state?.wayland || !(floating || main)) return
+  waylandSelects = installWaylandSelects({
+    selects: affectedWaylandSelects(surface),
+    preferDown: true,
+    onOpen: ({ rect, desiredHeight }) => {
+      if (!floating || widgetView !== 'controls') return
+      const bottomMargin = 42
+      const height = Math.min(520, Math.max(232, Math.ceil(rect.bottom + 4 + desiredHeight + bottomMargin)))
+      send('resize_widget', { view: 'controls', height }).catch(() => {})
+      return { viewportHeight: height, bottomMargin }
+    },
+    onClose: ({ restore }) => {
+      if (!floating || !restore || widgetView !== 'controls') return
+      send('resize_widget', { view: 'controls' }).catch(() => {})
+    },
+  })
+}
+const focusChoice = (selector) =>
+  waylandSelects ? waylandSelects.focus(selector) : $(selector)?.focus({ preventScroll: true })
 function renderSettings(data) {
+  if (main && data.settings_recovery && !state?.settings_recovery)
+    notify('Saved settings could not be read. Device only is on. Review Connections before saving. Hover will back up the original file.', true)
   const waitingForGrant = floating && widgetView === 'setup' && state && !desktopReady()
   if (data.mode && data.mode !== 'dry_run' && pendingPreview) {
     pendingPreview = null
     renderFeed()
   }
   state = { ...state, ...data }
+  ensureWaylandSelects()
+  applyTheme(data.appearance)
   const { prefs: p, keys: k, cost } = state
   if (floating) document.body.classList.toggle('native-glass', !!state.native_glass)
   if ('voice_active' in data) connected = !!data.voice_active
@@ -763,10 +817,12 @@ function renderSettings(data) {
     }
     $('#widget-planner').value = executionChoice(p)
     $('#widget-voice').value = p.voice
+    waylandSelects?.sync()
   }
   if (main) {
     $('.voice-label').textContent = voices[p.voice]
     $('#vessel').value = executionChoice(p)
+    waylandSelects?.sync()
     $('#code-provider').textContent = 'Send to ' + providers[p.vessel]
     $('#reflex-label').textContent = decision ? 'Decision 2' : 'Model targeting'
     $('.reflex-link').classList.toggle('on', !!decision)
@@ -806,17 +862,28 @@ async function save(patch, expected = state.settings_id) {
 function showConsole(tab, panel) {
   return send('show', { surface: 'console', tab, panel })
 }
-let restartingFishVoice = false
+let restartingFishVoice
+function endVoice() {
+  // Stop also owns the gap between the old and replacement Fish calls.
+  restartingFishVoice?.abort()
+  return voice.end()
+}
+function muteVoice() {
+  return restartingFishVoice ? endVoice() : voice.toggleMute()
+}
 async function restartFishVoice(id, next) {
   if (restartingFishVoice) throw Error('A voice change is already in progress.')
   const previous = state.prefs
   if (!voice.open || voice.id !== id || !fishService(previous.voice)) throw Error('The Fish Audio call has ended.')
-  restartingFishVoice = true
-  const muted = voice.muted
+  const { signal } = (restartingFishVoice = new AbortController())
+  const muted = !!(voice.muted || voice.hold || voice.changingMute)
+  releaseTalk?.()
   const setVoice = (from, to) => send('set_fish_voice', { service: previous.voice, previous: from, voice: to })
   const start = async (prefs) => {
+    signal.throwIfAborted()
     await voice.start(prefs, navigator.platform.includes('Mac'), muted)
     for (let i = 0; i < 30 && voice.open && !voice.ready; i++) await new Promise(resolve => setTimeout(resolve, 100))
+    signal.throwIfAborted()
     if (!voice.ready) throw Error('The Fish Audio call did not reconnect.')
   }
   let stopped = false
@@ -829,6 +896,7 @@ async function restartFishVoice(id, next) {
     voiceText = 'Switching Fish voice'
     renderStatus()
     await voice.end()
+    signal.throwIfAborted()
     stopped = true
     await setVoice(previous.fish_voice, next)
     changed = true
@@ -836,7 +904,7 @@ async function restartFishVoice(id, next) {
     await start(state.prefs)
     notify('Fish Audio reconnected. Voice saved as default.')
   } catch (error) {
-    if (stopped) {
+    if (stopped && !signal.aborted) {
       try {
         if (voice.open) await voice.end()
         if (changed) await setVoice(next, previous.fish_voice)
@@ -848,11 +916,11 @@ async function restartFishVoice(id, next) {
     }
     throw error
   } finally {
-    restartingFishVoice = false
+    restartingFishVoice = null
   }
 }
 async function toggleVoice() {
-  if (floating && restartingFishVoice) throw Error('Wait for Fish Audio to reconnect.')
+  if (floating && restartingFishVoice) return endVoice()
   if (preferenceChange) await preferenceChange
   const p = state.prefs
   if (
@@ -864,7 +932,7 @@ async function toggleVoice() {
     if (main) await voiceUI.choose()
     else if (p.voice === 'text' && !p.local_only) {
       showControls()
-      $('#widget-voice').focus({ preventScroll: true })
+      focusChoice('#widget-voice')
     } else
       await showConsole('connections', googleVoice(p.voice) || p.voice === 'fish_realtime' ? 'keys' : 'voice')
     return
@@ -1134,6 +1202,7 @@ async function review(allow) {
   }
 }
 function event(kind, payload) {
+  if (kind === 'theme') return applyTheme(payload)
   if (surface === 'overlay') {
     if (kind === 'label' || kind === 'focus_target') {
       const isLabel = kind === 'label'
@@ -1244,7 +1313,7 @@ function event(kind, payload) {
       ui?.halt()
       ui?.config.stopPreview()
       if (payload.end_voice !== false) {
-        if (voice) voice.end()
+        if (voice) endVoice()
         connected = false
         voiceSession = ''
         voiceText = ''
@@ -1256,6 +1325,7 @@ function event(kind, payload) {
       }
       break
     case 'widget_blur':
+      releaseTalk?.()
       leaveBar()
       break
     case 'widget_key':
@@ -1295,7 +1365,7 @@ function event(kind, payload) {
       notify(payload.message, payload.error !== false)
       break
     case 'voice_mute':
-      if (floating) protect(null, () => voice.toggleMute())
+      if (floating) protect(null, muteVoice)
       break
     case 'voice_toggle':
       if (floating) {
@@ -1390,6 +1460,7 @@ function event(kind, payload) {
       if (floating) {
         if (voice.open && (!payload.id || payload.id === voice.id) && !payload.final && !payload.segmentId)
           speechInFeed(payload)
+        if (payload.type === 'ended' && !payload.id) restartingFishVoice?.abort()
         voice.receive(payload)
       } else if (!payload.id || !voiceSession || payload.id === voiceSession) ui.speech(payload)
       break
@@ -1410,6 +1481,7 @@ async function init() {
       }
     })
   if (floating) {
+    releaseTalk = holdToTalk($('.hold-talk'), voice)
     widgetGesture($('.instrument'), send, notify)
     $('#bar-width').oninput = (e) => {
       $('.width-setting output').textContent = e.target.value
@@ -1421,7 +1493,7 @@ async function init() {
         state.widget_width = width
       })
     }
-    window.addEventListener('pagehide', () => voice.end())
+    window.addEventListener('pagehide', endVoice)
     // WebKit may lay out the drawer one frame after the native resize.
     new ResizeObserver(scrollToReply).observe($('#widget-feed'))
   }
@@ -1582,12 +1654,12 @@ async function init() {
     if (action === 'controls' || action === 'task-controls')
       return widgetView === 'controls' ? compose() : showControls()
     if (action === 'model-controls') {
-      if (state.prefs.vessel === 'codex') return showCodexPicker()
+      if (widgetView === 'controls') return compose()
       setWidgetView('controls')
-      $('#widget-planner').focus()
+      focusChoice('#widget-planner')
       return
     }
-    if (action === 'codex-model') return showCodexPicker()
+    if (action === 'pick-model') return showModelPicker()
     if (action === 'history') return widgetView === 'expanded' ? compose() : setWidgetView('expanded')
     if (action === 'desktop-access') {
       setWidgetView(widgetView === 'setup' ? 'compose' : 'setup')
@@ -1642,12 +1714,12 @@ async function init() {
     if (action === 'widget') protect(null, () => send('show', { surface: 'widget' }))
     if (action === 'hide')
       protect(null, async () => {
-        if (voice?.open) await voice.end()
+        if (voice) await endVoice()
         await send('hide')
       })
     if (action === 'minimize-voice' && main) protect(null, () => send('voice_minimize'))
     if (action === 'mic') protect(null, toggleVoice)
-    if (action === 'mute') protect(null, () => (floating ? voice.toggleMute() : send('voice_mute')))
+    if (action === 'mute') protect(null, () => (floating ? muteVoice() : send('voice_mute')))
     if (action === 'choose-voice')
       protect(null, () => {
         if (main && state.prefs.voice === 'fish_realtime' && $('#session').dataset.view !== 'voice') {
@@ -1704,6 +1776,7 @@ async function init() {
     }
     if (
       e.code === 'Space' &&
+      !e.repeat &&
       !e.isComposing &&
       !e.altKey &&
       !e.ctrlKey &&
@@ -1716,7 +1789,7 @@ async function init() {
       if (state?.prefs.voice === 'text') return
       e.preventDefault()
       if (floating && voice.open) {
-        if (!voice.interrupt()) protect(null, () => voice.toggleMute())
+        voice.stopSpeaking()
       } else if (main && connected) protect(null, () => send('voice_interrupt'))
       else protect(null, toggleVoice)
     }

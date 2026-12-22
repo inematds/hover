@@ -44,7 +44,7 @@ impl Connections {
     }
     fn keys(&self, rt: &Runtime, p: &Prefs) -> Result<Keys> {
         let k = rt.secrets();
-        if p.vessel == Vessel::Compatible && !k.matches_endpoint(p)? {
+        if matches!(p.vessel, Vessel::Compatible | Vessel::Local) && !k.matches_endpoint(p)? {
             return Keys::for_prefs(self.vault, p);
         }
         Ok(k)
@@ -58,14 +58,18 @@ impl Connections {
         Ok(p)
     }
     pub(crate) fn write(&self, rt: &Runtime, p: Prefs) -> Result<()> {
+        let previous = rt.preferences();
         // Only the explicit mode control can change how actions are approved.
         ensure!(
-            p.control_mode == rt.preferences().control_mode,
+            p.control_mode == previous.control_mode,
             "Choose a control mode in the widget or Session"
         );
         p.validate()?;
         let old = rt.secrets();
-        let next = if old.matches_endpoint(&p)? {
+        let next = if old.matches_endpoint(&p)?
+            && previous.local_url == p.local_url
+            && previous.local_protocol == p.local_protocol
+        {
             old.clone()
         } else {
             Keys::for_prefs(self.vault, &p)?
@@ -76,8 +80,8 @@ impl Connections {
         );
         settings::save_prefs(&rt.dir, &p, &next)?;
         *rt.keys.write().unwrap() = next;
-        let previous = rt.preferences();
         if p != (Prefs {
+            theme: p.theme,
             fish_voice: p.fish_voice.clone(),
             gemini_voice: p.gemini_voice.clone(),
             duplex_voice: p.duplex_voice.clone(),
@@ -111,8 +115,13 @@ impl Connections {
                 // accepts a connection draft, endpoint, secret or access flag.
                 let _guard = rt.edit()?;
                 let mut p = self.revision(rt, &data)?;
-                ensure!(!p.local_only, "Device only keeps cloud services off");
-                match arg("field")? {
+                let field = arg("field")?;
+                // Device only can still switch the model on its local server.
+                ensure!(
+                    !p.local_only || (field == "model" && p.vessel == Vessel::Local),
+                    "Device only keeps cloud services off"
+                );
+                match field {
                     "vessel" => match arg("choice")? {
                         "codex" | "astra_fast" | "sol_ultrafast" => {
                             p.vessel = Vessel::Codex;
@@ -124,11 +133,7 @@ impl Connections {
                         }
                         _ => p.vessel = serde_json::from_value(data["choice"].clone())?,
                     },
-                    "codex_model" => {
-                        ensure!(p.vessel == Vessel::Codex, "Choose Codex CLI first");
-                        p.codex_preset = settings::CodexPreset::Standard;
-                        p.codex_model = arg("choice")?.trim().to_owned();
-                    }
+                    "model" => p.set_model(arg("choice")?)?,
                     "voice" => p.voice = serde_json::from_value(data["choice"].clone())?,
                     _ => bail!("Choose an execution model or voice service"),
                 }
@@ -145,9 +150,64 @@ impl Connections {
                 let p = self.revision(rt, &data)?;
                 let next = if op == "key" {
                     ensure!(self.vault, "A credential store is required");
+                    ensure!(
+                        arg("name")? != "local",
+                        "Use Test key to save a local server key"
+                    );
                     Keys::save(arg("name")?, arg("value")?.trim(), &p)?
                 } else {
                     Keys::for_prefs(self.vault, &p)?
+                };
+                *rt.keys.write().unwrap() = next;
+                self.invalidate_caches();
+                rt.clear_chat();
+                rt.event("settings", rt.snapshot());
+            }
+            "local_key" => {
+                // The explicit test runs against the saved address only. A
+                // draft cannot point a key at a different port.
+                let _guard = rt.edit()?;
+                let p = self.revision(rt, &data)?;
+                let base = settings::api_base(&p.local_url, true, p.local_protocol)?;
+                // End an earlier grant before a new test or removal, even
+                // if the server is now unreachable or the vault fails.
+                if rt.keys.write().unwrap().disable_local() {
+                    rt.clear_chat();
+                    rt.event("settings", rt.snapshot());
+                }
+                let next = match arg("action")? {
+                    "test" => {
+                        let typed = data["value"]
+                            .as_str()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty());
+                        let bound = Keys::for_prefs(self.vault, &p)?;
+                        let key = typed.or(bound.local_key(&base)).context(
+                            "Enter the server key, or set LOCAL_API_KEY with LOCAL_BASE_URL",
+                        )?;
+                        ensure!(
+                            key.len() <= 2048 && !key.chars().any(char::is_whitespace),
+                            "Invalid credential"
+                        );
+                        ensure!(
+                            typed.is_none() || self.vault,
+                            "A credential store is required. Set LOCAL_API_KEY with LOCAL_BASE_URL."
+                        );
+                        Target::test_local_key(&base, p.local_protocol, key).await?;
+                        if let Some(value) = typed {
+                            Keys::store_local(&p, value)?;
+                        }
+                        let mut next = Keys::for_prefs(self.vault, &p)?;
+                        next.mark_tested(&p, key)?;
+                        next
+                    }
+                    "forget" => {
+                        if self.vault {
+                            Keys::store_local(&p, "")?;
+                        }
+                        Keys::for_prefs(self.vault, &p)?
+                    }
+                    _ => bail!("Unknown local key action"),
                 };
                 *rt.keys.write().unwrap() = next;
                 self.invalidate_caches();
@@ -232,6 +292,10 @@ impl Connections {
             "setup_guide" => accounts::setup_guide(arg("name")?)?,
             "test_provider" | "list_models" => {
                 let _guard = rt.session()?;
+                // A chat picker may only query the saved provider it opened on.
+                if op == "list_models" && data.get("draft").is_none() {
+                    self.revision(rt, &data)?;
+                }
                 let p = self.draft(rt, &data)?;
                 if p.vessel != Vessel::Local {
                     rt.preferences().require_network()?

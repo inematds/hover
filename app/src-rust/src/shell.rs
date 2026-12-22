@@ -58,6 +58,14 @@ fn place(app: &AppHandle) -> WidgetPlace {
         .map(|d| *d.place.lock().unwrap())
         .unwrap_or_default()
 }
+fn wayland() -> bool {
+    cfg!(target_os = "linux")
+        && matches!(
+            crate::platform::linux_session(),
+            "wayland" | "hyprland" | "sway"
+        )
+}
+
 fn move_widget(app: &AppHandle, x: f64, y: f64, done: bool) -> Result<()> {
     let w = app
         .get_webview_window("widget")
@@ -66,6 +74,14 @@ fn move_widget(app: &AppHandle, x: f64, y: f64, done: bool) -> Result<()> {
         (0.0..=800.).contains(&x) && (0.0..=600.).contains(&y),
         "Invalid drag point"
     );
+    if wayland() {
+        if !done {
+            #[cfg(target_os = "linux")]
+            crate::platform::cancel_anchor();
+            w.start_dragging()?;
+        }
+        return Ok(());
+    }
     #[cfg(target_os = "macos")]
     let pin = {
         extern "C" {
@@ -160,6 +176,7 @@ struct Desktop {
     voice_workspace_widget: Mutex<Option<bool>>,
     connections: Connections,
     link: tokio::sync::Mutex<Option<bridge::Server>>,
+    phone: tokio::sync::Mutex<Option<crate::phone::Server>>,
     receipts: Mutex<HashMap<String, (String, oneshot::Sender<bool>)>>,
     shortcut: Mutex<String>,
     setup: tokio::sync::Mutex<()>,
@@ -257,6 +274,16 @@ fn widget_size(view: &str, content_width: Option<u64>) -> Result<(f64, f64)> {
     })
 }
 
+fn widget_height(view: &str, base: f64, draft_height: Option<u64>, is_wayland: bool) -> f64 {
+    if view == "compose" {
+        draft_height.unwrap_or(52).clamp(52, 208) as f64
+    } else if view == "controls" && is_wayland {
+        draft_height.unwrap_or(232).clamp(232, 520) as f64
+    } else {
+        base
+    }
+}
+
 // Change the window itself before taking a screenshot or driving the screen.
 // The bar stays centered as the task title changes, even on a second display.
 fn resize_widget(
@@ -269,10 +296,8 @@ fn resize_widget(
     let w = app
         .get_webview_window("widget")
         .context("Controls unavailable")?;
-    let (mut width, mut height) = widget_size(view, content_width)?;
-    if view == "compose" {
-        height = draft_height.unwrap_or(52).clamp(52, 208) as f64;
-    }
+    let (mut width, base_height) = widget_size(view, content_width)?;
+    let height = widget_height(view, base_height, draft_height, wayland());
     let saved = place(app);
     if let Some(size) = saved.width {
         let size = size.clamp(316, 640) as f64;
@@ -287,6 +312,23 @@ fn resize_widget(
         width = width.max(requested.clamp(316, 680) as f64);
     }
     dock_control(view != "pebble");
+    // On Wayland the compositor owns placement. Do not require global
+    // coordinates to transition from the small bar to a larger view.
+    if wayland() {
+        #[cfg(target_os = "linux")]
+        let reposition = crate::platform::plan_anchor([width, height], anchor);
+        let size = LogicalSize::new(width, height);
+        w.set_min_size(None::<LogicalSize<f64>>)?;
+        w.set_max_size(None::<LogicalSize<f64>>)?;
+        w.set_min_size(Some(size))?;
+        w.set_max_size(Some(size))?;
+        w.set_size(size)?;
+        #[cfg(target_os = "linux")]
+        if let Some(reposition) = reposition {
+            tauri::async_runtime::spawn_blocking(reposition);
+        }
+        return Ok(());
+    }
     #[cfg(target_os = "macos")]
     {
         extern "C" {
@@ -576,6 +618,12 @@ fn display_event(app: &AppHandle, kind: &str, payload: Value) {
             source_display_picker(app, None, 0);
         }
 
+        "settings" => {
+            window_theme(app, &payload["appearance"]);
+            for name in ["overlay", "confirm"] {
+                send(app, name, "theme", &payload["appearance"]);
+            }
+        }
         "review" => {
             if let (Ok(card), Ok(win)) = (
                 serde_json::from_value::<Review>(payload.clone()),
@@ -672,7 +720,7 @@ fn display_event(app: &AppHandle, kind: &str, payload: Value) {
             send(app, "widget", kind, &payload);
             return;
         }
-        "label" => {
+        "label" if OVERLAY => {
             if let Some(w) = app.get_webview_window("overlay") {
                 let _ = w.set_size(LogicalSize::new(380., 74.));
                 let _ = w.center();
@@ -681,7 +729,7 @@ fn display_event(app: &AppHandle, kind: &str, payload: Value) {
                 retire_overlay(app, 3500);
             }
         }
-        "step" | "target" => {
+        "step" | "target" if OVERLAY => {
             if let (Ok(rect), Some(w)) = (
                 serde_json::from_value::<Rect>(payload["rect"].clone()),
                 app.get_webview_window("overlay"),
@@ -712,6 +760,39 @@ fn display_event(app: &AppHandle, kind: &str, payload: Value) {
         send(app, name, kind, &payload)
     }
 }
+/// Match the console's native frame and first paint to the chosen appearance.
+fn window_theme(app: &AppHandle, appearance: &Value) {
+    let Some(win) = app.get_webview_window("console") else {
+        return;
+    };
+    let omarchy = &appearance["omarchy"];
+    let forced = match appearance["theme"].as_str() {
+        Some("light") => Some(false),
+        Some("dark") => Some(true),
+        Some("omarchy") if omarchy.is_object() => Some(omarchy["dark"] == true),
+        _ => None,
+    };
+    let _ = win.set_theme(forced.map(|dark| {
+        if dark {
+            tauri::Theme::Dark
+        } else {
+            tauri::Theme::Light
+        }
+    }));
+    let dark = forced.unwrap_or_else(|| win.theme().is_ok_and(|t| t == tauri::Theme::Dark));
+    let paint = omarchy["colors"]["background"]
+        .as_str()
+        .filter(|_| appearance["theme"] == "omarchy")
+        .and_then(crate::theme::rgb)
+        .unwrap_or(if dark { [15, 22, 34] } else { [249, 251, 254] });
+    let _ = win.set_background_color(Some(tauri::webview::Color(
+        paint[0], paint[1], paint[2], 255,
+    )));
+}
+/// Wayland does not let an application place its own windows, so on Linux
+/// the target highlight would open as an ordinary window. Review cards and
+/// the activity log still show every step.
+const OVERLAY: bool = cfg!(not(target_os = "linux"));
 fn retire_overlay(app: &AppHandle, ms: u64) {
     let id = OVERLAY_ID.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
@@ -889,6 +970,10 @@ impl Desktop {
     }
     async fn handle(&self, app: &AppHandle, label: &str, op: &str, data: Value) -> Result<Value> {
         let rt = &self.rt;
+        // Confirm and overlay may read only the theme, never the full snapshot.
+        if op == "appearance" && matches!(label, "confirm" | "overlay") {
+            return Ok(crate::theme::appearance(rt.preferences().theme));
+        }
         if label == "confirm" {
             return match op {
                 "card" => Ok(json!(rt.card())),
@@ -939,6 +1024,7 @@ impl Desktop {
                 v["shortcut"] = json!(*self.shortcut.lock().unwrap());
                 v["widget_width"] = json!(place(app).width.unwrap_or(BAR.0 as u64).clamp(316, 640));
                 v["native_glass"] = json!(cfg!(target_os = "macos"));
+                v["wayland"] = json!(wayland());
                 v["supports"] = json!(crate::platform::capabilities());
                 v["isolated_profile"] = json!(settings::isolated_dir().is_some());
                 v["smoke"] = json!(smoke_file().is_some());
@@ -1064,10 +1150,6 @@ impl Desktop {
                 return self.connections.handle(rt, op, data).await;
             }
             "list_models" if label == "widget" && data.get("draft").is_none() => {
-                ensure!(
-                    rt.preferences().vessel == crate::settings::Vessel::Codex,
-                    "Choose Codex CLI first"
-                );
                 return self.connections.handle(rt, op, data).await;
             }
             "dismiss_intro" if label == "widget" => {
@@ -1387,8 +1469,8 @@ impl Desktop {
             "ui_ack" => rt.ui.ack(arg(&data, "reqId")?, data["acked"] == true)?,
             "history" => return Ok(json!(rt.store.history()?)),
             "clear" => rt.store.clear_journal()?,
-            "prefs" | "key" | "reload_keys" | "auth_status" | "login" | "login_state"
-            | "login_control" | "setup_guide" | "list_models" | "test_provider" => {
+            "prefs" | "key" | "local_key" | "reload_keys" | "auth_status" | "login"
+            | "login_state" | "login_control" | "setup_guide" | "list_models" | "test_provider" => {
                 return self.connections.handle(rt, op, data).await
             }
             "list_voices" => return self.voice.voices(rt).await,
@@ -1557,6 +1639,26 @@ impl Desktop {
                     .to_string();
                 return Ok(json!({"command":exe,"args":["mcp"]}));
             }
+            "phone" if label == "console" => {
+                let mut phone = self.phone.lock().await;
+                if phone.as_ref().is_some_and(|s| !s.active()) {
+                    phone.take();
+                }
+                match data["action"].as_str() {
+                    Some("start") if phone.is_none() => {
+                        *phone = Some(crate::phone::start(rt.clone()).await?)
+                    }
+                    Some("stop") => {
+                        phone.take();
+                    }
+                    Some("status" | "show") => (),
+                    _ => bail!("Refresh phone status and try again"),
+                }
+                return Ok(phone
+                    .as_ref()
+                    .map(|s| s.status(data["action"] == "show"))
+                    .unwrap_or(json!({"active":false})));
+            }
             "bridge" => {
                 let mut link = self.link.lock().await;
                 if data["enabled"] == true {
@@ -1586,6 +1688,7 @@ impl Desktop {
             "quit" => {
                 rt.stop();
                 self.voice.close();
+                self.phone.lock().await.take();
                 self.link.lock().await.take();
                 app.exit(0);
             }
@@ -1657,7 +1760,6 @@ fn windows(app: &AppHandle) -> Result<()> {
         .center()
         .on_navigation(internal)
         .visible(false)
-        .theme(Some(tauri::Theme::Light))
         .background_color(tauri::webview::Color(249, 251, 254, 255))
         .build()?;
     if protect_capture {
@@ -1677,7 +1779,7 @@ fn windows(app: &AppHandle) -> Result<()> {
         .decorations(false)
         .transparent(true)
         .shadow(false)
-        .resizable(false)
+        .resizable(id == "widget" && wayland())
         .skip_taskbar(true)
         .always_on_top(true)
         .visible_on_all_workspaces(true)
@@ -1716,7 +1818,7 @@ fn windows(app: &AppHandle) -> Result<()> {
         // The overlay only draws target highlights during desktop control.
         // GTK aborts when a window that has never been shown is made
         // click-through, and a host without desktop control never shows it.
-        if id == "overlay" && crate::platform::capabilities().desktop_control {
+        if id == "overlay" && OVERLAY && crate::platform::capabilities().desktop_control {
             win.set_ignore_cursor_events(true)?;
         }
     }
@@ -1751,22 +1853,24 @@ fn startup(app: &AppHandle) -> Result<()> {
     let chosen = std::env::var("HOVER_SHORTCUT")
         .ok()
         .filter(|v| !v.trim().is_empty() && v.len() <= 40);
-    for key in chosen
-        .iter()
-        .map(String::as_str)
-        .chain(defaults.iter().copied())
-    {
-        if app
-            .global_shortcut()
-            .on_shortcut(key, |h, _, event| {
-                if event.state == ShortcutState::Pressed {
-                    toggle(h);
-                }
-            })
-            .is_ok()
+    if !wayland() {
+        for key in chosen
+            .iter()
+            .map(String::as_str)
+            .chain(defaults.iter().copied())
         {
-            hotkey = key.into();
-            break;
+            if app
+                .global_shortcut()
+                .on_shortcut(key, |h, _, event| {
+                    if event.state == ShortcutState::Pressed {
+                        toggle(h);
+                    }
+                })
+                .is_ok()
+            {
+                hotkey = key.into();
+                break;
+            }
         }
     }
     app.manage(Desktop {
@@ -1775,6 +1879,7 @@ fn startup(app: &AppHandle) -> Result<()> {
         connections: Connections::new(settings::use_vault()),
         voice: voice.clone(),
         link: Default::default(),
+        phone: Default::default(),
         receipts: Default::default(),
         shortcut: Mutex::new(hotkey),
         setup: Default::default(),
@@ -1786,6 +1891,7 @@ fn startup(app: &AppHandle) -> Result<()> {
         *rt.mode.lock().unwrap() = rt.preferences().control_mode;
     }
     windows(app)?;
+    window_theme(app, &crate::theme::appearance(rt.preferences().theme));
     #[cfg(target_os = "macos")]
     {
         extern "C" {
@@ -1854,6 +1960,7 @@ fn startup(app: &AppHandle) -> Result<()> {
         #[cfg(target_os = "macos")]
         let mut was_widget_active = true;
         let mut permissions = device.permissions();
+        let mut palette = crate::theme::omarchy_stamp(rt.preferences().theme);
         loop {
             let epoch = rt.lock.emergencies();
             if epoch != stopped {
@@ -1898,8 +2005,10 @@ fn startup(app: &AppHandle) -> Result<()> {
                     let _ = device.monitor(rt.lock.clone());
                     next = device.permissions();
                 }
-                if next != permissions {
+                let stamp = crate::theme::omarchy_stamp(rt.preferences().theme);
+                if next != permissions || stamp != palette {
                     permissions = next;
+                    palette = stamp;
                     display_event(&handle, "settings", rt.snapshot());
                 }
             }
@@ -1992,7 +2101,14 @@ fn startup(app: &AppHandle) -> Result<()> {
             })
             .build(app)?;
     }
-    reveal_widget(app);
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--console")
+    {
+        show(app, "console", true);
+    } else {
+        reveal_widget(app);
+    }
     Ok(())
 }
 static STARTED: std::sync::LazyLock<std::time::Instant> =
@@ -2031,12 +2147,18 @@ pub fn run() {
             std::process::exit(2);
         }
     } else {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            reveal_widget(app)
-        }));
+        builder = builder.plugin(tauri_plugin_single_instance::init(
+            |app, args, _| match args.get(1).map(String::as_str) {
+                Some("--toggle") => toggle(app),
+                Some("--console") => show(app, "console", true),
+                _ => reveal_widget(app),
+            },
+        ));
+    }
+    if !wayland() {
+        builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     }
     let app = builder
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![control])
         .setup(|app| {
             startup(app.handle())?;
@@ -2120,5 +2242,31 @@ mod profile_tests {
         assert!(super::profile_lock(first.path()).is_ok());
         assert!(super::profile_lock(first.path()).is_err());
         assert!(super::profile_lock(second.path()).is_ok());
+    }
+
+    #[test]
+    fn controls_height_expands_only_on_wayland() {
+        assert_eq!(
+            super::widget_height("controls", 232., Some(480), true),
+            480.
+        );
+        assert_eq!(
+            super::widget_height("controls", 232., Some(900), true),
+            520.
+        );
+        assert_eq!(
+            super::widget_height("controls", 232., Some(100), true),
+            232.
+        );
+        assert_eq!(super::widget_height("controls", 232., None, true), 232.);
+        assert_eq!(
+            super::widget_height("controls", 232., Some(480), false),
+            232.
+        );
+        assert_eq!(super::widget_height("compose", 52., Some(120), false), 120.);
+        assert_eq!(
+            super::widget_height("expanded", 368., Some(480), true),
+            368.
+        );
     }
 }

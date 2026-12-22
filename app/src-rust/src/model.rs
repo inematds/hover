@@ -204,6 +204,17 @@ impl Frame {
         !self.visual_digest.is_empty() && self.visual_digest == other.visual_digest
     }
     pub fn identity(&self) -> String {
+        self.frame_digest(false)
+    }
+    /// Only normalize standalone elapsed-time spans. Keep every target,
+    /// position, label, field, page and other span in the fingerprint.
+    pub(crate) fn content_identity(&self) -> String {
+        self.frame_digest(true)
+    }
+    fn frame_digest(&self, elapsed: bool) -> String {
+        static TIMER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            regex::Regex::new(r"^(Updated |Refreshed )[0-9]{1,7}(s ago| seconds? ago)$").unwrap()
+        });
         fn feed_str(h: &mut Sha256, s: &str) {
             h.update((s.len() as u64).to_le_bytes());
             h.update(s.as_bytes());
@@ -231,7 +242,16 @@ impl Frame {
         }
         h.update((self.spans.len() as u64).to_le_bytes());
         for s in &self.spans {
-            feed_str(&mut h, &s.text);
+            if let Some(m) = elapsed.then(|| TIMER.captures(&s.text)).flatten() {
+                h.update([1]);
+                feed_str(&mut h, &m[1]);
+                feed_str(&mut h, &m[2]);
+            } else {
+                if elapsed {
+                    h.update([0]);
+                }
+                feed_str(&mut h, &s.text);
+            }
             feed_rect(&mut h, &s.rect);
         }
         h.update([self.restricted as u8, self.x_page.draft as u8]);
@@ -334,6 +354,7 @@ pub enum Lane {
 pub enum ClickBinding {
     Requested,
     ExactLabel,
+    NamedButton,
 }
 #[derive(Clone, Serialize, Deserialize, Debug, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -387,15 +408,49 @@ impl Step {
             .context("Missing click label")?;
         let name = rest.trim().to_lowercase();
         let matching = |label: &str| {
-            frame
+            let mut found = frame
                 .targets
                 .iter()
                 .filter(|t| !label.is_empty() && t.label.trim().to_lowercase() == label)
-                .collect::<Vec<_>>()
+                .collect::<Vec<_>>();
+            // A Mac accessibility tree can report a row, a cell and its
+            // button with one label. Keep every node in the safety context.
+            // Only collapse structural wrappers around one complete button.
+            if found.len() > 1 && !frame.source.contains("(partial)") {
+                let mut buttons = found
+                    .iter()
+                    .copied()
+                    .filter(|t| t.role == "AXButton" && t.is_button_or_link());
+                if let (Some(button), None) = (buttons.next(), buttons.next()) {
+                    let b = button.rect;
+                    if found.iter().all(|t| {
+                        std::ptr::eq(*t, button)
+                            || (matches!(t.role.as_str(), "AXRow" | "AXCell")
+                                && !t.protected
+                                && !t.editable
+                                && t.context == button.context
+                                && t.rect.x <= b.x
+                                && t.rect.y <= b.y
+                                && t.rect.x + t.rect.w >= b.x + b.w
+                                && t.rect.y + t.rect.h >= b.y + b.h)
+                    }) {
+                        found = vec![button];
+                    }
+                }
+            }
+            found
         };
         let exact = matching(&name);
+        if binding == ClickBinding::NamedButton {
+            let unique_button = matches!(exact.as_slice(), [t] if t.is_button_or_link() &&
+                (t.role.eq_ignore_ascii_case("button") || t.role.eq_ignore_ascii_case("AXButton")));
+            ensure!(unique_button && !frame.source.contains("(partial)"),
+                "I couldn’t find one visible button with that name. Check the label or specify the row.");
+            return Ok(exact);
+        }
         if !exact.is_empty() || binding == ClickBinding::ExactLabel {
-            ensure!(exact.len() == 1, "Missing or ambiguous control");
+            ensure!(!exact.is_empty(), "The requested control is no longer visible. Check the current window and name the visible button.");
+            ensure!(exact.len() == 1, "Missing or ambiguous control. Several controls share that label. Specify the row, such as ‘click Open in the Budget row’.");
             return Ok(exact);
         }
         let phrase = name.trim_end_matches(['.', '!']).trim();
@@ -816,7 +871,20 @@ impl Permissions {
     /// The recovery step for a host with the given capabilities.
     pub fn control_issue_on(&self, supports: &crate::platform::Capabilities) -> &'static str {
         if !supports.desktop_control {
-            return "Desktop control is not available on this operating system yet. Chat, research, Studio, memory and voice still work.";
+            return if supports.platform == "linux" {
+                "For the Hyprland preview, launch Hover with HOVER_HYPRLAND_CONTROL=1. Run reflexdesk doctor to check support."
+            } else {
+                "Desktop control is not available on this operating system yet. Chat, research, Studio, memory and voice still work."
+            };
+        }
+        if supports.platform == "linux" {
+            return if !self.accessibility {
+                "Open Desktop setup to turn on desktop accessibility so Hover can read controls."
+            } else if !self.monitor {
+                "The input monitor that pauses Hover when you move the mouse or type is not running. Restart Hover."
+            } else {
+                "Bring the window you want to control to the front, then try again."
+            };
         }
         if supports.platform == "windows" {
             return if !self.monitor {
@@ -832,5 +900,35 @@ impl Permissions {
         } else {
             "Desktop control is reconnecting. Restart Hover if the input monitor stays offline."
         }
+    }
+}
+
+#[test]
+fn timer_fingerprint_preserves_row_identity_and_other_numbers() {
+    let mut f = Frame::default();
+    f.targets.push(Target {
+        label: "Open".into(),
+        context: "Draft".into(),
+        ..Default::default()
+    });
+    f.spans.push(Span {
+        text: "Updated 1s ago".into(),
+        ..Default::default()
+    });
+    let mut after = f.clone();
+    after.spans[0].text = "Updated 2s ago".into();
+    assert_ne!(f.identity(), after.identity());
+    assert_eq!(f.content_identity(), after.content_identity());
+    after.targets[0].context = "Report".into();
+    assert_ne!(f.content_identity(), after.content_identity());
+    after.targets[0].context = "Draft".into();
+    for (a, b) in [
+        ("5m", "9m"),
+        ("Updated 1s ago", "Updated 2s ago by Jo"),
+        ("Invoice 11", "Invoice 12"),
+    ] {
+        f.spans[0].text = a.into();
+        after.spans[0].text = b.into();
+        assert_ne!(f.content_identity(), after.content_identity());
     }
 }

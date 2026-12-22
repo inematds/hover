@@ -360,8 +360,8 @@
 </div>
 <ul class="fatos">
 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>La app es gratis y de código abierto (licencia MIT). Puedes elegir la IA.</span></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Por ahora solo hace clic en el Mac. Todavía no hay instalador, así que tienes que compilar la app a partir del código.</span></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Solo leímos el código y ejecutamos el kit (66 pruebas superadas el 20 de diciembre de 2026). No usamos Hover en una computadora.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Funciona mejor en el Mac. Hay un instalador listo para Mac y otro para Windows, donde la app todavía es experimental.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Leímos el código, ejecutamos el kit (66 pruebas superadas) e hicimos una prueba breve de Hover 0.8.10 en una computadora real con Windows 11.</span></li>
 </ul>
 </div>
 <figure class="f1"><img alt="Barra de comandos de vidrio que flota sobre ventanas de aplicaciones" height="619" src="../assets/hero.jpg" width="1100"/></figure>
@@ -388,8 +388,8 @@
 <tr><th>Cerebro</th><td>modelo de OpenAI</td><td>tu suscripción (Codex o Claude Code), una clave de API o un modelo en tu computadora</td></tr>
 <tr><th>Conversación</th><td>voz o texto</td><td>voz dúplex: te escucha mientras habla (Fish Audio o Gemini, con cobro por uso)</td></tr>
 <tr><th>Recuerda cómo lo hizo</th><td>no</td><td>flujos guardados tras 2 ejecuciones correctas</td></tr>
-<tr><th>Instalador listo</th><td>sí</td><td>no: lo compilas a partir del código</td></tr>
-<tr><th>Sistemas</th><td>Mac</td><td>Mac (Windows experimental: en nuestra prueba en una computadora con Windows 11, conversó, abrió el Bloc de notas y pidió aprobación para hacer clic; en Linux no hace clic)</td></tr>
+<tr><th>Instalador listo</th><td>sí</td><td>sí: en Mac, firmado; en Windows, sin firma</td></tr>
+<tr><th>Sistemas</th><td>Mac</td><td>Mac (Windows experimental: en nuestra prueba en una computadora con Windows 11, conversó, abrió el Bloc de notas y pidió aprobación para hacer clic; en Linux, solo una versión preliminar en Hyprland)</td></tr>
 </tbody>
 </table>
 </div>
@@ -589,13 +589,13 @@
 <section id="abertos"><div class="wrap">
 <p class="kicker">Comparación</p>
 <h2>Hover × Skydive × los 5 proyectos de código abierto</h2>
-<p class="sub">Leímos el código de cada proyecto el 20 de diciembre de 2026. Ninguno pasó por pruebas de nuestra parte. Voz dúplex: escucha mientras habla. Voz local: la voz se transcribe en tu computadora. El puntaje de rayos X, de 0 a 10, mide qué tan fácil es verificar la licencia, las pruebas, los frenos y adónde se envían los datos.</p>
+<p class="sub">Leímos el código de cada proyecto el 20 de diciembre de 2026 (el de Hover lo volvimos a leer el 22 de diciembre). Solo hicimos una prueba breve de Hover en Windows. Voz dúplex: escucha mientras habla. Voz local: la voz se transcribe en tu computadora. El puntaje de rayos X, de 0 a 10, mide qué tan fácil es verificar la licencia, las pruebas, los frenos y adónde se envían los datos.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th>Proyecto</th><th>Mac</th><th>Windows</th><th>Linux</th><th>Suscripción</th><th>Voz dúplex</th><th>Voz local</th><th>Flujos</th><th>MCP</th><th>Puntaje</th></tr></thead>
 <tbody>
 <tr><th>Skydive (OpenAI)</th><td>sí</td><td>no</td><td>no</td><td>ChatGPT Pro</td><td>no</td><td>no</td><td>no</td><td>no</td><td>—</td></tr>
-<tr><th>Hover</th><td>sí</td><td>parcial</td><td>no</td><td>Codex y Claude</td><td>sí</td><td>no</td><td>sí</td><td>sí</td><td>8</td></tr>
+<tr><th>Hover</th><td>sí</td><td>parcial</td><td>parcial</td><td>Codex y Claude</td><td>sí</td><td>no</td><td>sí</td><td>sí</td><td>8</td></tr>
 <tr><th>FreeFall</th><td>sí</td><td>parcial</td><td>parcial</td><td>Codex</td><td>sí</td><td>sí</td><td>sí</td><td>sí</td><td>8</td></tr>
 <tr><th>OpenSky</th><td>sí</td><td>sí</td><td>sí</td><td>Codex</td><td>no</td><td>sí</td><td>sí</td><td>no</td><td>9</td></tr>
 <tr><th>open-skydive (Anil-matcha)</th><td>sí</td><td>parcial</td><td>parcial</td><td>Codex y Claude</td><td>no</td><td>sí</td><td>sí</td><td>sí</td><td>9</td></tr>
@@ -617,12 +617,12 @@
 <h3>Lo que le falta a Hover</h3>
 <ul class="lista">
 <li><div><strong>Voz local</strong><span>La voz siempre se envía a Fish o a Google.</span></div></li>
-<li><div><strong>Instalador listo para usar</strong><span>OpenSky es el único proyecto de código abierto con un instalador firmado.</span></div></li>
-<li><div><strong>Control en Linux</strong><span>En Linux, OpenSky y el open-skydive de Valen-Team pueden hacer clic.</span></div></li>
+<li><div><strong>Instalador firmado en Windows</strong><span>Hay un instalador, pero Windows puede mostrar una advertencia o bloquearlo.</span></div></li>
+<li><div><strong>Control en cualquier entorno de Linux</strong><span>Hover solo puede hacer clic en Hyprland, con una función preliminar. En otros entornos, OpenSky y el open-skydive de Valen-Team pueden hacer clic.</span></div></li>
 </ul>
 </div>
 </div>
-<p class="analogia"><b>En una línea:</b> FreeFall es el más popular (más de 30 mil estrellas en GitHub el 20 de diciembre de 2026). Por defecto, envía la pantalla completa. OpenSky es el único con un instalador firmado. El de Valen-Team verifica el clic con un segundo modelo, pero envía capturas de pantalla a un servicio del equipo.</p>
+<p class="analogia"><b>En una línea:</b> FreeFall es el más popular (más de 30 mil estrellas en GitHub el 20 de diciembre de 2026). Por defecto, envía la pantalla completa. OpenSky es el que mejor cubre los tres sistemas. El de Valen-Team verifica el clic con un segundo modelo, pero envía capturas de pantalla a un servicio del equipo.</p>
 </div></section>
 
 <section id="kit"><div class="wrap">
@@ -687,10 +687,10 @@
 </div>
 <div class="bloco">
 <h3>Windows y Linux</h3>
-<p>En Windows, hicimos una prueba breve en una computadora real. Hover conversó, abrió el Bloc de notas y pidió aprobación antes de hacer clic, pero para una tarea más larga solo devolvió texto. En Linux, la aplicación se abre y no hace clic. Si usas Linux, la comparación del kit muestra cuáles hacen clic: OpenSky y open-skydive de Valen-Team.</p>
+<p>En Windows, hicimos una prueba breve en una computadora real. Hover conversó, abrió el Bloc de notas y pidió aprobación antes de hacer clic, pero para una tarea más larga solo devolvió texto. En Linux, la versión 0.9.1 solo hace clic en Hyprland, con una función preliminar que tienes que activar. En los demás entornos, la comparación del kit muestra cuáles hacen clic: OpenSky y open-skydive de Valen-Team.</p>
 </div>
 </div>
-<p class="analogia"><b>Como en el día a día:</b> es como un auto que ya salió de fábrica para circular en una sola ciudad. En las demás, todavía existe solo en papel.</p>
+<p class="analogia"><b>Como en el día a día:</b> es como un auto que ya salió de fábrica para circular en una sola ciudad. En las demás, todavía está en pruebas.</p>
 </div>
 
 <div class="questao">
@@ -701,10 +701,10 @@
 <div class="bloco">
 <h3>Qué encontramos</h3>
 <ul class="lista">
-<li><div><strong>Sin instalador firmado</strong><span>Puedes armar la app a partir del código en unos 10 minutos con Node y Rust, dos herramientas de programación.</span></div></li>
+<li><div><strong>Instalador de Windows sin firma</strong><span>Windows puede mostrar una advertencia o bloquearlo. Si pasa eso, mantén la protección activada: puedes armar la app a partir del código en unos 10 minutos.</span></div></li>
 <li><div><strong>Permisos amplios</strong><span>Accesibilidad, Grabación de pantalla, Monitoreo de entrada y Micrófono son permisos del Mac que le permiten a una app ver la pantalla, leer lo que escribes, controlar el mouse y el teclado, y escucharte.</span></div></li>
 <li><div><strong>Sin entorno aislado</strong><span>La app se ejecuta con los mismos permisos que tu cuenta en la computadora.</span></div></li>
-<li><div><strong>Código de 2 días</strong><span>Se registraron 39 cambios en 2 días, con una sola persona a cargo del código. Todavía nadie ajeno al proyecto lo ha revisado.</span></div></li>
+<li><div><strong>Código muy nuevo</strong><span>100 cambios en 4 días, casi todos de una sola persona a cargo del código. Otras cuatro personas ya enviaron correcciones.</span></div></li>
 </ul>
 </div>
 <div class="bloco">
@@ -726,7 +726,7 @@
 <ul class="lista sim">
 <li><div><strong>Para el kit: una computadora con Python 3.10 o una versión más reciente.</strong><span>Puede ser Mac, Windows o Linux. El kit no instala ni descarga nada.</span></div></li>
 <li><div><strong>Claude Code o Codex para usar el kit más fácilmente.</strong><span>Son herramientas de IA que modifican archivos y ejecutan programas en tu computadora. Siempre te piden permiso y pueden ejecutar el kit por ti.</span></div></li>
-<li><div><strong>Para usar Hover: un Mac.</strong><span>También necesitas una suscripción a ChatGPT o Claude, una clave de API o un modelo en tu computadora.</span></div></li>
+<li><div><strong>Para usar Hover: de preferencia, un Mac.</strong><span>En Windows es experimental. También necesitas una suscripción a ChatGPT o Claude, una clave de API o un modelo en tu computadora.</span></div></li>
 </ul>
 </div>
 <div class="bloco">
@@ -734,7 +734,7 @@
 <ul class="lista">
 <li><div><strong>Que Hover sea confiable.</strong><span>Los rayos X muestran si puedes revisar el código. Para saber qué hará el programa en tu computadora, hace falta otra evaluación.</span></div></li>
 <li><div><strong>Que el flujo guardado te ahorre tiempo.</strong><span>El propio proyecto no midió ese ahorro.</span></div></li>
-<li><div><strong>Que Hover pueda hacer clic en Windows o Linux.</strong><span>Por ahora, solo puede hacerlo en Mac.</span></div></li>
+<li><div><strong>Que Hover pueda hacer clic sin problemas en Windows o Linux.</strong><span>El propio equipo del proyecto solo lo ha comprobado en Mac.</span></div></li>
 </ul>
 </div>
 </div>
@@ -743,22 +743,24 @@
 <section id="instalar"><div class="wrap">
 <p class="kicker">Instalar</p>
 <h2>Cómo instalar Hover en Mac, Windows y Linux</h2>
-<p class="sub">Hover no tiene instalador: tienes que compilar el programa a partir del código de la carpeta app/. La primera vez tarda entre 5 y 10 minutos y ocupa unos 4 GB. Los pasos se basan en la documentación y el código de Hover 0.8.10. <strong>Solo probamos Hover en una computadora con Windows 11, en una prueba breve el 20/12/2026 (resultado abajo). No lo probamos en Mac ni en Linux.</strong> Usa una cuenta de prueba en tu computadora y cierra las sesiones de banca y correo electrónico.</p>
+<p class="sub">En Mac y Windows, puedes descargar el instalador desde la <a href="https://github.com/promptadvisers/hover/releases/latest" target="_blank" rel="noopener">página de versiones del proyecto original</a>. Según el proyecto, el instalador de Mac está firmado y el de Windows no. También puedes compilar el programa a partir del código de la carpeta app/. La primera vez tarda entre 5 y 10 minutos y ocupa unos 4 GB. Los pasos se basan en la documentación y el código de Hover 0.9.1. <strong>Solo probamos Hover en una computadora con Windows 11, en una prueba breve el 20/12/2026, con la versión 0.8.10 (resultado abajo). No lo probamos en Mac ni en Linux.</strong> Usa una cuenta de prueba en tu computadora y cierra las sesiones de banca y correo electrónico.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th></th><th>Mac (14 o posterior)</th><th>Windows 10 y 11</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><th>Hace clic y escribe en otras aplicaciones</th><td>sí</td><td>En nuestra prueba, abrió el Bloc de notas y pidió aprobación para hacer clic. Una tarea más larga no se ejecutó.</td><td>no</td></tr>
-<tr><th>Se pausa al mover el mouse y se detiene al presionar Esc dos veces</th><td>sí</td><td>El código está listo. En nuestra prueba no pudimos medir su funcionamiento.</td><td>no</td></tr>
+<tr><th>Hace clic y escribe en otras aplicaciones</th><td>sí</td><td>En nuestra prueba, abrió el Bloc de notas y pidió aprobación para hacer clic. Una tarea más larga no se ejecutó.</td><td>solo en Hyprland, con una vista previa que tú activas</td></tr>
+<tr><th>Se pausa al mover el mouse y se detiene al presionar Esc dos veces</th><td>sí</td><td>El código está listo. En nuestra prueba no pudimos medir su funcionamiento.</td><td>solo en la vista previa de Hyprland, sin pruebas con un teclado y un mouse reales</td></tr>
 <tr><th>Chat, búsqueda, imágenes y puente MCP</th><td>sí</td><td>El chat funcionó en nuestra prueba. Nadie verificó la búsqueda, las imágenes ni el puente MCP</td><td>debería funcionar, nadie lo ha verificado</td></tr>
 <tr><th>Dónde guarda las claves</th><td>Keychain</td><td>Administrador de credenciales</td><td>solo en el entorno o en ~/.env</td></tr>
 </tbody>
 </table>
 </div>
-<p class="sub">En los tres sistemas: <strong>Node.js 24 o posterior</strong> y <strong>Rust 1.95 o posterior</strong> (instalado con rustup).</p>
+<p class="sub">Para compilar desde el código en los tres sistemas: <strong>Node.js 24 o posterior</strong> y <strong>Rust 1.95 o posterior</strong> (instalado con rustup).</p>
 <div class="cartoes3">
 <div class="bloco">
 <h3>Mac</h3>
+<p><strong>Con el instalador:</strong> abre Hover-macOS.dmg, arrastra Hover a Aplicaciones y ve a la sección de permisos, más abajo.</p>
+<p><strong>Desde el código:</strong></p>
 <ol class="tres">
 <li><p>En Terminal, instala las herramientas de Apple: <code>xcode-select --install</code>.</p></li>
 <li><p>Instala Node.js 24+ y Rust (<code>curl https://sh.rustup.rs -sSf | sh</code>).</p></li>
@@ -771,6 +773,8 @@ npm run dev</pre></div>
 </div>
 <div class="bloco">
 <h3>Windows (experimental)</h3>
+<p><strong>Con el instalador:</strong> usa el x64 para Intel o AMD y el arm64 para Snapdragon. Si Windows lo bloquea, no desactives la protección.</p>
+<p><strong>Desde el código:</strong></p>
 <ol class="tres">
 <li><p>Instala <strong>Visual Studio Build Tools</strong> con "Desarrollo para el escritorio con C++". <strong>WebView2</strong> ya viene incluido en Windows 11. En Windows 10, descárgalo del sitio de Microsoft.</p></li>
 <li><p>Instala Node.js 24+ y Rust (rustup-init.exe, del sitio de Rust).</p></li>
@@ -780,12 +784,12 @@ npm run dev</pre></div>
 npm ci --ignore-scripts --no-audit --no-fund
 npm run dev</pre></div>
 <p class="mut">En PowerShell, si la política de ejecución de scripts bloquea npm, usa npm.cmd en lugar de npm.</p>
-<p class="mut">A diferencia de Mac, no hay que otorgar permisos. Algunas funciones están desactivadas en Windows: operaciones por lotes en pestañas, control de monitores, comandos de ventana y comandos del sistema. En nuestra prueba, el control de la pantalla funcionó solo en parte: prepárate para sorpresas.</p>
-<p class="mut"><strong>Nuestra prueba en una computadora con Windows 11 (20/12/2026).</strong> Usamos una cuenta de prueba, el modo Seguridad y Codex como motor mediante la suscripción a ChatGPT. Esto es lo que mostraron las capturas de pantalla:</p>
+<p class="mut">A diferencia de Mac, no hay que otorgar permisos. Algunas funciones están desactivadas en Windows: operaciones por lotes en pestañas, control de monitores, comandos de ventana y comandos del sistema. En Windows, Hover solo abre los programas que reconoce. En nuestra prueba, el control de la pantalla funcionó solo en parte: prepárate para sorpresas.</p>
+<p class="mut"><strong>Nuestra prueba en una computadora con Windows 11 (20/12/2026, versión 0.8.10).</strong> Usamos una cuenta de prueba, el modo Seguridad y Codex como motor mediante la suscripción a ChatGPT. Esto es lo que mostraron las capturas de pantalla:</p>
 <ul class="mut" style="margin:8px 0 0 18px;line-height:1.55"><li>Compiló con Node 24, Rust 1.100 y Visual Studio Build Tools 2022. En PowerShell, la política de ejecución de scripts bloqueó npm. Usar npm.cmd resolvió el problema.</li><li>Ctrl + Alt + Espacio abrió la barra con Codex y el modo Seguridad (Safety) ya activado. Respondió preguntas: "what is 2 + 2?" → "2 + 2 = 4."</li><li>"Open Notepad" abrió el Bloc de notas. Al hacer la misma solicitud en portugués ("abra o Bloco de Notas"), solo devolvió instrucciones para hacerlo.</li><li>"type hello in Notepad" mostró la tarjeta de aprobación (objetivo: el botón de nueva pestaña del Bloc de notas, riesgo del 20 %). No dimos la aprobación y la solicitud expiró sin que Hover actuara.</li><li>Una tarea más larga (los números del 1 al 40) solo devolvió texto. Por eso no pudimos medir la pausa al mover el mouse ni la respuesta al presionar Esc dos veces.</li><li>La barra de Hover no aparece en las capturas de pantalla, salvo si se usa HOVER_ALLOW_CAPTURE=1.</li></ul>
 </div>
 <div class="bloco">
-<h3>Linux (versión preliminar: no hace clic)</h3>
+<h3>Linux (versión preliminar: solo hace clic en Hyprland)</h3>
 <ol class="tres">
 <li><p>En Ubuntu o Debian, instala las bibliotecas (las instrucciones para Fedora y Arch están en app/docs/LINUX.md).</p></li>
 <li><p>Instala Node.js 24+ y Rust.</p></li>
@@ -794,7 +798,7 @@ npm run dev</pre></div>
 <div class="pedido"><pre>sudo apt-get install -y build-essential pkg-config file curl \
   libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev \
   librsvg2-dev libxdo-dev patchelf xdg-utils</pre></div>
-<p class="mut">En Linux deberían funcionar la conversación con el modelo, la memoria, la búsqueda, Studio y el puente MCP, aunque todavía no se ha comprobado. Hover no puede leer ni controlar otras ventanas, y el atajo global solo funciona en X11 (no en Wayland).</p>
+<p class="mut">En Linux deberían funcionar la conversación con el modelo, la memoria, la búsqueda, Studio y el puente MCP, aunque todavía no se ha comprobado. El atajo global solo funciona en X11 (no en Wayland). Hover solo puede hacer clic en Hyprland 0.55 o posterior si lo abres con <code>HOVER_HYPRLAND_CONTROL=1 npm run dev</code>. El equipo del proyecto solo lo probó con ventanas de prueba.</p>
 </div>
 </div>
 </div></section>
@@ -806,9 +810,9 @@ npm run dev</pre></div>
 <li><p><strong>Conecta un cerebro.</strong> En Console &gt; Connections &gt; Execution, elige Codex (con tu cuenta de ChatGPT) o Claude Code (con tu cuenta de Claude). Ambos usan tu suscripción a través del programa oficial instalado en tu computadora. También puedes usar una clave de API o un modelo en tu computadora (Ollama, LM Studio). Los modelos pequeños tienen dificultades para planificar.</p></li>
 <li><p><strong>Abre la barra.</strong> En Mac, Option + Espacio. En Windows y Linux, Ctrl + Alt + Espacio. Si el atajo está asignado a otro programa, haz clic en el ícono de Hover en la barra de menús (en Windows, en la bandeja del sistema).</p></li>
 <li><p><strong>Primera solicitud:</strong> Para tu primera solicitud, usa el modo Seguridad (Safety en la app). En Mac, pide "Open Notes" y luego "escribe hola". En Windows y Linux, empieza con una pregunta por escrito. Antes de enviar, comprar, eliminar o cambiar el acceso, aparece una tarjeta y tienes 45 segundos para aprobar o cancelar la acción.</p></li>
-<li><p><strong>Controles de pausa y detención (disponibles en Mac, con código sin verificar en Windows y ausentes en Linux):</strong> mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.</p></li>
+<li><p><strong>Controles de pausa y detención (disponibles en Mac, con código sin verificar en Windows y solo en la versión preliminar de Hyprland en Linux):</strong> mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea, incluso mientras Hover sigue decidiendo. Si Hover se pone en pausa después de que le digas que sí, elige Resume dentro de los 45 segundos. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.</p></li>
 <li><p><strong>Usa Console para tareas más grandes:</strong> búsquedas en la web (requieren una clave de Firecrawl) e imágenes en Studio (requieren una clave de Google AI Studio).</p></li>
-<li><p><strong>La voz es opcional:</strong> Fish Audio (clave de Fish) o Gemini Live (clave de Google). Sin clave, puedes usar Hover por escrito. Usa audífonos.</p></li>
+<li><p><strong>La voz es opcional:</strong> Fish Audio (clave de Fish) o Gemini Live (clave de Google). Sin clave, puedes usar Hover por escrito. Usa audífonos. Puedes probar el micrófono antes y mantener presionado el botón Hold to talk para hablar.</p></li>
 <li><p><strong>Flujo guardado:</strong> cuando una tarea se completa con éxito dos veces, Hover ofrece guardar los pasos. Estos sirven de guía la próxima vez, pero por sí solos no aprueban nada y no se ha medido si ahorran tiempo.</p></li>
 </ol>
 <div class="cartoes3">
@@ -832,12 +836,12 @@ npm run dev</pre></div>
 <button class="btn" id="copiar" type="button">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copiar la instrucción</span></button>
 </div>
-<pre id="pedidoTxt">Lee el repositorio https://github.com/inematds/hover (el README.es.md, el ANALISE.md, el COMPARACAO.md y la carpeta kit). Explícame con palabras sencillas qué hace Hover, cómo decide dónde hacer clic, qué datos salen de mi computadora, cuánto cuesta y qué riesgos hay. No instales nada hasta que te diga que sí. Primero pregúntame qué computadora uso (Mac, Windows o Linux), si tengo una suscripción a ChatGPT o a Claude, si acepto pagar por usar una API y si quiero que nada de lo que aparece en mi pantalla salga de mi computadora. Descarga el repositorio en una carpeta mía, ejecuta las pruebas del kit y muéstrame que todas pasaron. Ejecuta "python3 -m kit comparar" y "python3 -m kit montar" con mis respuestas y explícame el resultado. Solo después, cuando te diga que sí, guíame paso a paso para compilar Hover desde la carpeta app/. Usa una cuenta de prueba en la computadora, activa el modo Seguridad (Safety) y usa dos pulsaciones de la tecla Esc como freno.</pre>
+<pre id="pedidoTxt">Lee el repositorio https://github.com/inematds/hover (el README.es.md, el ANALISE.md, el COMPARACAO.md y la carpeta kit). Explícame con palabras sencillas qué hace Hover, cómo decide dónde hacer clic, qué datos salen de mi computadora, cuánto cuesta y qué riesgos hay. No instales nada hasta que te diga que sí. Primero pregúntame qué computadora uso (Mac, Windows o Linux), si tengo una suscripción a ChatGPT o a Claude, si acepto pagar por usar una API y si quiero que nada de lo que aparece en mi pantalla salga de mi computadora. Descarga el repositorio en una carpeta mía, ejecuta las pruebas del kit y muéstrame que todas pasaron. Ejecuta "python3 -m kit comparar" y "python3 -m kit montar" con mis respuestas y explícame el resultado. Solo después, cuando te diga que sí, guíame paso a paso para instalar Hover (con el instalador o desde la carpeta app/). Usa una cuenta de prueba en la computadora, activa el modo Seguridad (Safety) y usa dos pulsaciones de la tecla Esc como freno.</pre>
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
 <div class="bloco"><h3>¿Solo quieres entender cómo funciona sin instalarlo?</h3><p class="mut">Lee el <a href="https://github.com/inematds/hover/blob/main/ANALISE.md" target="_blank" rel="noopener">análisis del código (en portugués)</a> y la <a href="https://github.com/inematds/hover/blob/main/COMPARACAO.md" target="_blank" rel="noopener">comparación (en portugués)</a>.</p></div>
-<div class="bloco"><h3>¿Dónde puedes descargarlo?</h3><p class="mut">Hover no tiene instalador. Se arma a partir del código de la carpeta app/. El repositorio está en <a href="https://github.com/inematds/hover" target="_blank" rel="noopener">github.com/inematds/hover</a>.</p></div>
+<div class="bloco"><h3>¿Dónde puedes descargarlo?</h3><p class="mut">El instalador para Mac y Windows está en la <a href="https://github.com/promptadvisers/hover/releases/latest" target="_blank" rel="noopener">página de versiones del proyecto original</a>. El código, el análisis y el kit están en <a href="https://github.com/inematds/hover" target="_blank" rel="noopener">github.com/inematds/hover</a>.</p></div>
 <div class="bloco"><h3>¿Tienes perfil técnico?</h3><p class="mut">Los comandos, los 9 pasos del proceso y los archivos están en el <a href="https://github.com/inematds/hover/blob/main/README.es.md" target="_blank" rel="noopener">README</a>. Para armarlo desde cero, consulta la <a href="https://github.com/inematds/hover/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">guía de implementación (en portugués)</a>.</p></div>
 </div>
 </div></div></section>
@@ -857,19 +861,19 @@ npm run dev</pre></div>
 <p class="kicker">Medido</p>
 <h2>Las cifras y quién las midió</h2>
 <div class="numeros">
-<div class="numero"><b>66 de 66</b><span>pruebas del kit superadas. Las ejecutamos el 20 de diciembre de 2026.</span></div>
-<div class="numero"><b>8 de 10</b><span>fue el puntaje de Hover en los rayos X del kit el 20 de diciembre de 2026. Esta revisión mide si se puede verificar el código.</span></div>
+<div class="numero"><b>66 de 66</b><span>pruebas del kit superadas. Las ejecutamos el 22 de diciembre de 2026.</span></div>
+<div class="numero"><b>8 de 10</b><span>fue el puntaje de Hover en los rayos X del kit para la versión 0.9.1 el 22 de diciembre de 2026. Esta revisión mide si se puede verificar el código.</span></div>
 <div class="numero"><b>57 de 60</b><span>instrucciones que Decision 2 entendió, frente a 26 usando solo reglas locales. Dato del propio proyecto.</span></div>
 <div class="numero"><b>0,39 s</b><span>para hacer un clic con Decision 2, frente a 4,7 s con el modelo principal. El propio proyecto lo midió en una Mac y en una ventana de prueba.</span></div>
 </div>
-<p class="sub fonte">Fuentes: el análisis del código (ANALISE.md) y la documentación de Hover 0.8.10, con licencia MIT. Las cifras de Decision 2 las midió el equipo del proyecto.</p>
+<p class="sub fonte">Fuentes: el análisis del código (ANALISE.md) y la documentación de Hover 0.9.1, con licencia MIT. Las cifras de Decision 2 las midió el equipo del proyecto.</p>
 </div></section>
 
 <section id="perguntas"><div class="wrap"><div class="col">
 <p class="kicker">Preguntas</p>
 <h2>Preguntas antes de empezar</h2>
 <div class="faq">
-<details><summary>¿Pusieron a prueba Hover?</summary><p>No. Leímos el código, archivo por archivo, y ejecutamos el kit. No instalamos Hover ni Skydive en una computadora.</p></details>
+<details><summary>¿Pusieron a prueba Hover?</summary><p>Solo en parte. Leímos el código, ejecutamos el kit e hicimos una prueba breve de Hover 0.8.10 en una computadora con Windows 11: conversó, abrió el Bloc de notas y pidió aprobación antes de hacer clic. No probamos la versión 0.9.1 en una computadora, ni Hover en Mac o Linux, ni Skydive.</p></details>
 <details><summary>¿Hover es de OpenAI?</summary><p>No. Es un proyecto de código abierto de otro autor que hace el mismo tipo de trabajo que Skydive. La carpeta app/ de este repositorio contiene una copia del código abierto de Hover con licencia MIT.</p></details>
 <details><summary>¿Necesito saber programar?</summary><p>Para entender y ejecutar el kit, basta con pegar la instrucción en tu IA. Para usar Hover, por ahora tienes que compilar la aplicación a partir del código en una Mac. La IA puede guiarte paso a paso.</p></details>
 <details><summary>¿Qué es el modo YOLO?</summary><p>Es el modo que omite la tarjeta de aprobación cuando pides una acción, incluso una compra. El modo predeterminado es el modo Seguridad (Safety), que te da 45 segundos para aprobar la acción.</p></details>

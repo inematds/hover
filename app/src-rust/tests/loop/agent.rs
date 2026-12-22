@@ -17,11 +17,15 @@ struct Device {
     destinations: Mutex<Vec<(String, Option<String>)>>,
     document_reads: AtomicUsize,
     wrong_window: bool,
+    expected_launch_window: u32,
     unreadable: bool,
     offline_monitor: bool,
     switched_browser: bool,
     transient_blank: bool,
     grok: bool,
+    textedit: bool,
+    typed: AtomicBool,
+    text_result: Option<&'static str>,
     pending_post_frames: AtomicUsize,
     leave_after_first: bool,
     browser_fixture: Option<(&'static str, Vec<BrowserLink>)>,
@@ -30,6 +34,15 @@ struct Device {
     extra_tabs: Mutex<Vec<u64>>,
     /// Models a host with desktop control but no browser tab adapter.
     no_tab_adapter: bool,
+    shortcut_tabs: Option<Mutex<VecDeque<Vec<u64>>>>,
+    /// Models a page that updates by itself: every read has different text.
+    live: bool,
+    changing_content: bool,
+    slides_from: Option<usize>,
+    /// Models another window taking the front from this read onward.
+    replaced_from: Option<usize>,
+    /// Safari's title stays the same when its private toolbar appears.
+    private_toolbar_after_review: bool,
 }
 impl DesktopDriver for Device {
     fn supports(&self) -> reflexdesk::platform::Capabilities {
@@ -62,11 +75,71 @@ impl DesktopDriver for Device {
             );
             assert_eq!(self.window.writes.load(SeqCst), 0);
         }
+        if self.textedit {
+            self.typed.store(
+                matches!(&action.gesture,
+                Gesture::Type { text, submit: false } if text == "hello from Hover"),
+                SeqCst,
+            );
+        }
         self.window.dispatch(w, action, lock, t)
     }
     fn observe(&self, pixels: bool) -> Result<Frame> {
-        self.observations.fetch_add(1, SeqCst);
+        let read = self.observations.fetch_add(1, SeqCst) + 1;
+        if self.slides_from.is_some_and(|from| read >= from) {
+            self.window.moved.store(true, SeqCst);
+        }
         let mut f = self.window.observe(pixels)?;
+        if self.textedit {
+            f.window.app = "TextEdit".into();
+            if self.window.moved.load(SeqCst) {
+                f.window.id += 1;
+            }
+            f.window.title = "Fixture.txt".into();
+            f.source = "Accessibility (OCR unavailable)".into();
+            f.targets = vec![Target {
+                role: "AXTextArea".into(),
+                label: "Text field".into(),
+                editable: true,
+                rect: Rect {
+                    x: 0.,
+                    y: 32.,
+                    w: 656.,
+                    h: 384.,
+                },
+                ..Default::default()
+            }];
+            if self.typed.load(SeqCst) {
+                if let Some(value) = self.text_result {
+                    f.field_values.push(value.into());
+                }
+            }
+        }
+        if self.changing_content && self.destinations.lock().unwrap().is_empty() {
+            f.spans.push(Span {
+                text: format!("Row {read}"),
+                ..Default::default()
+            });
+        }
+        if self.shortcut_tabs.is_some() {
+            f.window.app = "Google Chrome".into();
+        }
+        if self.live {
+            f.spans.push(Span {
+                text: format!("Updated {read} seconds ago"),
+                ..Default::default()
+            });
+        }
+        if self.private_toolbar_after_review {
+            f.window.app = "Safari".into();
+            if read >= 2 {
+                f.targets[0].role = "AXButton".into();
+                f.targets[0].label = "Private".into();
+            }
+        }
+        if self.replaced_from.is_some_and(|from| read >= from) {
+            f.window.id += 100;
+        }
         if self.grok {
             let url = self.destinations.lock().unwrap().last().unwrap().0.clone();
             f.document = Some(f.window.bounds);
@@ -149,6 +222,20 @@ impl DesktopDriver for Device {
         Ok(())
     }
     fn browser_page(&self, read_links: bool) -> Result<Option<BrowserPage>> {
+        if let Some(tabs) = &self.shortcut_tabs {
+            let tab_ids = tabs.lock().unwrap().pop_front().unwrap_or_default();
+            return Ok(Some(BrowserPage {
+                window: WindowInfo {
+                    pid: 17,
+                    id: 6,
+                    app: "Google Chrome".into(),
+                    ..Default::default()
+                },
+                tabs: tab_ids.len(),
+                tab_ids,
+                ..Default::default()
+            }));
+        }
         let Some((source, links)) = self.browser_fixture.as_ref() else {
             return Ok(None);
         };
@@ -254,6 +341,14 @@ impl DesktopDriver for Device {
         self.open_url_in(url, Some("Google Chrome"))
     }
     fn launch_info(&self, expected: Option<u32>) -> Result<LaunchInfo> {
+        if self.shortcut_tabs.is_some() {
+            return Ok(LaunchInfo {
+                app: "Google Chrome".into(),
+                pid: 17,
+                window: 6,
+                ..Default::default()
+            });
+        }
         let launches = self.destinations.lock().unwrap();
         if self.grok && launches.is_empty() {
             return Ok(LaunchInfo::default());
@@ -272,6 +367,7 @@ impl DesktopDriver for Device {
                 target.clone()
             },
             pid,
+            window: self.expected_launch_window,
             ..Default::default()
         };
         if let Some(pinned) = expected {
@@ -969,6 +1065,45 @@ async fn unstructured_pages_use_only_observed_link_ids() {
 }
 
 #[tokio::test]
+async fn first_results_exclude_navigation_and_unstructured_links() {
+    let mut links = vec![
+        BrowserLink {
+            navigation: true,
+            ..browser_link("https://board.example/home", "Home", 0, true)
+        },
+        browser_link("https://board.example/help", "Help", 0, false),
+    ];
+    let urls = [
+        "https://board.example/a",
+        "https://board.example/b",
+        "https://board.example/c",
+        "https://board.example/d",
+    ];
+    for url in urls {
+        links.push(browser_link(url, "Result", 0, true));
+    }
+    let lab = Scenario::new(
+        Device {
+            browser_fixture: Some(("https://board.example/search", links)),
+            ..Default::default()
+        },
+        vec![],
+        screen(),
+    );
+    *lab.rt.mode.lock().unwrap() = Mode::Yolo;
+    let result = lab
+        .run("Open the first three results in new tabs")
+        .await
+        .unwrap();
+    assert_eq!(result["opened"], 3);
+    let opened = lab.d.destinations.lock().unwrap();
+    assert_eq!(
+        opened.iter().map(|v| v.0.as_str()).collect::<Vec<_>>(),
+        urls[..3]
+    );
+}
+
+#[tokio::test]
 async fn all_links_on_the_current_page_skip_credential_and_non_web_destinations() {
     let source = "http://board.example/search";
     let valid = "https://docs.example/guide#start";
@@ -1371,6 +1506,62 @@ async fn yolo_never_approves_for_connected_clients_or_opens_private_apps() {
 }
 
 #[tokio::test]
+async fn client_yolo_opt_in_skips_only_the_routine_client_card() {
+    let opted = || {
+        Scenario::new(
+            Device::default(),
+            vec![],
+            Prefs {
+                client_yolo: true,
+                ..screen()
+            },
+        )
+    };
+    // YOLO with the opt-in: a routine launch runs without a card.
+    let lab = opted();
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    let v = tokio::time::timeout(
+        Duration::from_secs(3),
+        lab.start("Open Safari", Origin::Mcp),
+    )
+    .await
+    .unwrap()
+    .unwrap()
+    .unwrap();
+    assert_eq!(v["verified"], true);
+    assert!(lab.rt.card().is_none());
+    assert_eq!(lab.launches(), 1);
+    // Safety mode with the opt-in: the client is still reviewed.
+    let lab = opted();
+    let job = lab.start("Open Safari", Origin::Mcp);
+    let review = lab.review().await;
+    assert_eq!(review.reason, "Request from a connected client");
+    lab.rt.respond(&review.nonce, false).unwrap();
+    assert!(job.await.unwrap().is_err());
+    assert_eq!(lab.launches(), 0);
+    // YOLO with the opt-in: a sensitive app still asks.
+    let lab = opted();
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    let job = lab.start("Open Terminal", Origin::Mcp);
+    let review = lab.review().await;
+    assert_eq!(review.reason, "Sensitive application");
+    lab.rt.respond(&review.nonce, false).unwrap();
+    assert!(job.await.unwrap().is_err());
+    assert_eq!(lab.launches(), 0);
+    // And a private app or a credential in the destination is still refused.
+    for goal in ["Open 1Password", "Open https://example.org/?token=12345"] {
+        let lab = opted();
+        lab.rt.select_mode(Mode::Yolo, false).unwrap();
+        assert!(
+            lab.start(goal, Origin::Mcp).await.unwrap().is_err(),
+            "{goal}"
+        );
+        assert!(lab.rt.card().is_none());
+        assert_eq!(lab.launches(), 0);
+    }
+}
+
+#[tokio::test]
 async fn yolo_planner_validates_the_target_and_executes_each_step_once() {
     let lab = Scenario::steps(
         TestWindow {
@@ -1403,6 +1594,139 @@ async fn connected_client_needs_fresh_review_before_every_launch() {
     assert_eq!(job.await.unwrap().unwrap()["verified"], true);
     assert_eq!(lab.launches(), 1);
     assert!(lab.rt.respond(&review.nonce, true).is_err());
+}
+
+#[tokio::test]
+async fn approved_launch_stops_if_a_private_toolbar_appears_during_review() {
+    let lab = Scenario::new(
+        Device {
+            private_toolbar_after_review: true,
+            ..Default::default()
+        },
+        vec![launch(), done()],
+        screen(),
+    );
+    let job = lab.start("Bring Notes to the front", Origin::Mcp);
+    let review = lab.review().await;
+    lab.rt.respond(&review.nonce, true).unwrap();
+    let err = job.await.unwrap().unwrap_err().to_string();
+    assert!(err.contains("The source window changed"), "{err}");
+    assert_eq!(lab.launches(), 0);
+}
+
+#[tokio::test]
+async fn approved_launch_survives_a_live_source_window_but_not_a_different_one() {
+    const GOAL: &str = "Bring Notes to the front";
+    // The source page updates by itself while the card waits. Approving once
+    // opens the destination.
+    let lab = Scenario::new(
+        Device {
+            live: true,
+            ..Default::default()
+        },
+        vec![launch(), done()],
+        screen(),
+    );
+    let job = lab.start(GOAL, Origin::Mcp);
+    let review = lab.review().await;
+    assert_eq!(lab.d.observations.load(SeqCst), 1);
+    assert_eq!(lab.launches(), 0);
+    lab.rt.respond(&review.nonce, true).unwrap();
+    assert_eq!(job.await.unwrap().unwrap()["verified"], true);
+    assert_eq!(lab.launches(), 1);
+    // Another window took the front during the approval: still refused.
+    let lab = Scenario::new(
+        Device {
+            live: true,
+            replaced_from: Some(2),
+            ..Default::default()
+        },
+        vec![launch()],
+        screen(),
+    );
+    let job = lab.start(GOAL, Origin::Mcp);
+    let review = lab.review().await;
+    lab.rt.respond(&review.nonce, true).unwrap();
+    let e = job.await.unwrap().unwrap_err().to_string();
+    assert!(e.contains("The source window changed"), "{e}");
+    assert_eq!(lab.launches(), 0);
+    // With no review, a clock is fine but changed content still stops.
+    let lab = Scenario::new(
+        Device {
+            live: true,
+            ..Default::default()
+        },
+        vec![launch(), done()],
+        screen(),
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    assert_eq!(lab.run(GOAL).await.unwrap()["verified"], true);
+    assert_eq!(lab.launches(), 1);
+    let lab = Scenario::new(
+        Device {
+            live: true,
+            changing_content: true,
+            ..Default::default()
+        },
+        vec![launch()],
+        screen(),
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    let e = lab.run(GOAL).await.unwrap_err().to_string();
+    assert!(e.contains("The source window changed"), "{e}");
+    assert!(lab.rt.card().is_none());
+    assert_eq!(lab.launches(), 0);
+}
+
+#[tokio::test]
+async fn a_window_that_never_stops_changing_can_still_be_used() {
+    // The control disappears after the click, so the click is verified even
+    // though no two reads of this window are ever the same.
+    let lab = Scenario::new(
+        Device {
+            live: true,
+            ..Default::default()
+        },
+        vec![click("Refresh Metrics"), done()],
+        screen(),
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    let v = lab.run(GOAL).await.unwrap();
+    assert_eq!((lab.clicks(), &v["verified"]), (1, &Value::Bool(true)));
+    // The control stays, so the result is unknown. Say so, and never resend.
+    let lab = Scenario::new(
+        Device {
+            live: true,
+            window: TestWindow {
+                stale: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        vec![click("Refresh Metrics"), click("Refresh Metrics")],
+        screen(),
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    // Only the clock moved, so this counts as no visible change.
+    let e = lab.run(GOAL).await.unwrap_err().to_string();
+    assert!(e.contains("couldn’t confirm a change"), "{e}");
+    assert_eq!(lab.clicks(), 1);
+}
+
+#[tokio::test]
+async fn a_control_that_slides_away_is_chosen_again_before_anything_is_sent() {
+    let lab = Scenario::new(
+        Device {
+            slides_from: Some(2),
+            ..Default::default()
+        },
+        vec![click("Refresh Metrics"), click("Refresh Metrics"), done()],
+        screen(),
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    let v = lab.run(GOAL).await.unwrap();
+    assert_eq!((lab.clicks(), &v["verified"]), (1, &Value::Bool(true)));
+    assert_eq!(lab.screens().len(), 3);
 }
 
 #[tokio::test]
@@ -1505,6 +1829,29 @@ async fn untrusted_or_protected_views_never_reach_the_planner() {
     assert_eq!(lab.clicks(), 1);
     assert_eq!(lab.screens(), [true]);
 }
+#[tokio::test]
+async fn interrupted_approval_rechecks_the_planner_target_before_input() {
+    for moved in [false, true] {
+        let lab = Scenario::steps(
+            TestWindow {
+                external: true,
+                ..Default::default()
+            },
+            vec![click("Send Email"), done()],
+        );
+        let job = lab.start("Please click Send Email", Origin::Voice);
+        interrupt_after_approval(&lab.rt, &lab.d.window, lab.review().await).await;
+        lab.d.window.moved.store(moved, SeqCst);
+        assert!(lab.rt.resume());
+        let result = tokio::time::timeout(Duration::from_secs(4), job)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(result.is_ok(), !moved, "{result:?}");
+        assert_eq!(lab.clicks(), usize::from(!moved));
+    }
+}
+
 #[tokio::test]
 async fn approval_is_bound_to_the_screen_seen_by_the_planner() {
     let lab = Scenario::steps(
@@ -2106,4 +2453,195 @@ async fn saved_browser_workflow_resolves_fresh_links_and_keeps_follow_up_in_scop
         second.d.browser_page(false).unwrap().unwrap().tab_ids,
         [1, 99]
     );
+}
+
+#[tokio::test]
+async fn an_accepted_shortcut_alone_does_not_verify_a_screen_change() {
+    let lab = Scenario::new(
+        Device {
+            shortcut_tabs: Some(Mutex::default()),
+            ..Default::default()
+        },
+        vec![],
+        screen(),
+    );
+    let result = lab.run("Scroll down").await.unwrap();
+    assert_eq!(lab.clicks(), 1);
+    assert_eq!(result["verified"], false);
+}
+
+#[tokio::test]
+async fn new_tab_requires_one_stable_addition_in_the_original_window() {
+    for (tabs, verified) in [
+        (vec![vec![1], vec![1], vec![1, 2], vec![2, 1]], true),
+        (vec![vec![1], vec![1], vec![1]], false),
+        (vec![vec![1], vec![1, 2, 3]], false),
+        (vec![vec![1], vec![2, 3]], false),
+        (vec![vec![1], vec![1, 2], vec![1]], false),
+        (vec![vec![1], vec![1, 1]], false),
+        (vec![vec![0], vec![1, 2]], false),
+        (vec![], false),
+    ] {
+        let lab = Scenario::new(
+            Device {
+                shortcut_tabs: Some(Mutex::new(tabs.into())),
+                ..Default::default()
+            },
+            vec![],
+            screen(),
+        );
+        let result = lab.run("open a new tab").await.unwrap();
+        assert_eq!(lab.clicks(), 1);
+        assert_eq!(result["verified"], verified);
+        assert_eq!(
+            result["answer"]
+                .as_str()
+                .unwrap()
+                .contains("Opened a new tab"),
+            verified
+        );
+    }
+    let switched = Scenario::new(
+        Device {
+            shortcut_tabs: Some(Mutex::default()),
+            replaced_from: Some(1),
+            ..Default::default()
+        },
+        vec![],
+        screen(),
+    );
+    assert!(switched.run("open a new tab").await.is_err());
+    assert_eq!(switched.clicks(), 0);
+}
+
+#[tokio::test]
+async fn app_switch_rejects_a_wrong_app_and_a_second_window_in_the_same_app() {
+    let goal = "Switch to Notes and click Refresh Metrics";
+    let lab = Scenario::steps(
+        TestWindow::default(),
+        vec![AgentMove::OpenApp {
+            app: "Terminal".into(),
+            reason: String::new(),
+        }],
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    assert!(lab
+        .run(goal)
+        .await
+        .unwrap_err()
+        .to_string()
+        .contains("did not match"));
+    assert_eq!((lab.launches(), lab.clicks()), (0, 0));
+    let lab = Scenario::new(
+        Device {
+            expected_launch_window: 7,
+            ..Default::default()
+        },
+        vec![launch(), click("Refresh Metrics"), done()],
+        screen(),
+    );
+    lab.rt.select_mode(Mode::Yolo, false).unwrap();
+    assert!(lab
+        .run(goal)
+        .await
+        .unwrap_err()
+        .to_string()
+        .contains("Focus changed"));
+    assert_eq!((lab.launches(), lab.clicks()), (1, 0));
+}
+#[tokio::test]
+async fn named_app_switch_avoids_the_changing_source_and_checks_the_destination() {
+    for goal in [
+        "Switch to Notes and click Refresh Metrics",
+        "Open Notes, THEN click Refresh Metrics",
+    ] {
+        for wrong_window in [false, true] {
+            let lab = Scenario::new(
+                Device {
+                    changing_content: true,
+                    wrong_window,
+                    ..Default::default()
+                },
+                vec![launch(), click("Refresh Metrics"), done()],
+                screen(),
+            );
+            lab.rt.select_mode(Mode::Yolo, false).unwrap();
+            let result = lab.run(goal).await;
+            assert_eq!(lab.launches(), 1, "{goal}: {result:?}");
+            assert_eq!(lab.clicks(), usize::from(!wrong_window));
+            assert!(!lab.screens()[0]);
+            if wrong_window {
+                assert!(result.unwrap_err().to_string().contains("Focus changed"));
+            } else {
+                assert_eq!(result.unwrap()["verified"], true);
+            }
+        }
+    }
+}
+
+fn textedit(result: Option<&'static str>) -> Scenario {
+    Scenario::new(
+        Device {
+            textedit: true,
+            text_result: result,
+            ..Default::default()
+        },
+        vec![click("Text field"), done()],
+        screen(),
+    )
+}
+
+#[tokio::test]
+async fn textedit_literal_insertion() {
+    for goal in [
+        "Type hello from Hover",
+        "Write the words hello from Hover in this TextEdit document",
+    ] {
+        let lab = textedit(Some("hello from Hover"));
+        let job = lab.start(goal, Origin::Local);
+        let card = lab.review().await;
+        assert_eq!(card.label, "Type in Text field");
+        assert!(card.details.contains("hello from Hover"));
+        assert_eq!(lab.clicks(), 0);
+        interrupt_after_approval(&lab.rt, &lab.d.window, card).await;
+        assert!(lab.rt.resume());
+        let result = job.await.unwrap().unwrap();
+        assert_eq!(result["verified"], true);
+        assert_eq!(lab.clicks(), 1);
+        assert!(lab.d.typed.load(SeqCst));
+        assert!(lab.screens().is_empty());
+    }
+}
+
+#[tokio::test]
+async fn textedit_rejects_cancellation_or_window_switch_before_input() {
+    for approve in [false, true] {
+        let lab = textedit(Some("hello from Hover"));
+        let job = lab.start("Type hello from Hover", Origin::Local);
+        let card = lab.review().await;
+        if approve {
+            lab.d.window.moved.store(true, SeqCst);
+        }
+        lab.rt.respond(&card.nonce, approve).unwrap();
+        assert!(job.await.unwrap().is_err());
+        assert_eq!(lab.clicks(), 0);
+    }
+}
+
+#[tokio::test]
+async fn textedit_never_retries_or_accepts_an_unrelated_edit() {
+    for value in [None, Some("different")] {
+        let lab = textedit(value);
+        let job = lab.start("Type hello from Hover", Origin::Local);
+        let card = lab.review().await;
+        lab.rt.respond(&card.nonce, true).unwrap();
+        assert!(job
+            .await
+            .unwrap()
+            .unwrap_err()
+            .to_string()
+            .contains("confirm a change"));
+        assert_eq!(lab.clicks(), 1);
+        assert!(lab.d.typed.load(SeqCst));
+    }
 }

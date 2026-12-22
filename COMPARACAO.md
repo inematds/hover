@@ -1,5 +1,7 @@
 # Hover × outros cinco projetos abertos de controle do computador por voz
 
+> **Hover atualizado em 22/12/2026 para a 0.9.1.** A tabela e a linha 11 já estão na versão nova. O detalhe da seção do Hover, com número de linha, é da [0.8.10](https://github.com/inematds/hover/tree/50fb390/app); as diferenças estão na seção 0 do [ANALISE.md](ANALISE.md).
+
 Lido em 20/12/2026, só leitura, nos clones rasos de `app/` e `cada repositório`. Nada foi executado.
 Marcas: **[DOC]** = README ou docs do repositório; **[CÓDIGO]** = conferido no código-fonte (arquivo e linha quando dá).
 Caminhos: `hover/...` = pasta [`app/`](app/) deste repositório; `outros/<dono>_<repo>/...` = o repositório público de cada projeto.
@@ -10,7 +12,7 @@ Observação de origem: o **open-skydive (Anil-matcha) é um derivado do FreeFal
 
 | | Hover | FreeFall | OpenSky | open-skydive (Anil-matcha) | open-skydive (Valen-Team) | open-skydive (Steelman-Labs) |
 |---|---|---|---|---|---|---|
-| 1. Controle de fato | macOS verificado; Windows nunca em desktop real; Linux não | macOS; Win/Linux preview | macOS, Windows, Linux | macOS; Win/Linux só janela sem confirmação | macOS; Linux X11 verificado; Windows só simulado | Só macOS |
+| 1. Controle de fato | macOS verificado; Windows experimental (nosso teste curto na 0.8.10); Linux só no Hyprland, em prévia | macOS; Win/Linux preview | macOS, Windows, Linux | macOS; Win/Linux só janela sem confirmação | macOS; Linux X11 verificado; Windows só simulado | Só macOS |
 | 2. Tipo de app | Tauri 2 (Rust) | Swift + Python + Rust | Electron | Swift + Python + Rust | Electron | Python + Qt |
 | 3. API | OpenAI, Anthropic, Gemini, OpenRouter | OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek | OpenAI, Google, OpenRouter, DeepSeek, Vercel | OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek | OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek | Só Responses API |
 | 3. Assinatura | Codex + Claude Code | Codex | Codex | Codex + Claude Code | Codex | Não achei |
@@ -21,16 +23,16 @@ Observação de origem: o **open-skydive (Anil-matcha) é um derivado do FreeFal
 | 6. Freios | Aprovação 45 s; Esc 2×; anônima e senha bloqueadas | Confirma; Esc 2×; mouse pausa só em Drive/Dry-run | Confirma; Esc; mouse não pausa | Igual FreeFall | 3 níveis; Esc 2×; mouse opcional | `confirm` do modelo; Esc 2× |
 | 7. Memória / fluxos | Memória + fluxos | Memória + notas por app | Fluxos salvos | Memória + notas | Não achei | Não achei |
 | 8. Extras | Firecrawl, imagem, MCP, extensão | MCP; Guide | Gravar tela | MCP tipado | MCP; canvas offline | Não achei |
-| 9. Instalação | Só compilar | DMG/MSI sem assinatura; `curl \| sh` | Assinado e notarizado | DMG sem notarização | DMG/EXE sem assinatura; `curl \| sh`; brew | Só código |
+| 9. Instalação | DMG assinado e notarizado; EXE sem assinatura | DMG/MSI sem assinatura; `curl \| sh` | Assinado e notarizado | DMG sem notarização | DMG/EXE sem assinatura; `curl \| sh`; brew | Só código |
 | 10. O que sai | Rótulos e OCR; voz a Fish/Google | Tela inteira | Print sob demanda | Tela ao modelo | Prints; Dual ao Valen | Prints ao endpoint |
 
 ## Linha 11: ponto forte e ponto fraco
 
 | Projeto | Forte | Fraco |
 |---|---|---|
-| Hover | É o mais completo além do clique: pesquisa (Firecrawl), imagens, fluxos salvos, MCP, extensão contra injeção e voz full duplex. | Só funciona de verdade no Mac, e não tem instalador pronto nem voz local. |
+| Hover | É o mais completo além do clique: pesquisa (Firecrawl), imagens, fluxos salvos, MCP, extensão contra injeção e voz full duplex. | Só foi conferido de verdade no Mac. O instalador do Windows não tem assinatura, e não há voz local. |
 | FreeFall | Tem a engenharia de velocidade mais medida: comandos executados linha a linha, decisor rápido e seis relógios por ação. | Manda a tela inteira ao modelo no padrão, e Windows e Linux ainda estão em preview. |
-| OpenSky | É o único com instalador assinado e notarizado. Também controla o Linux (X11, Hyprland, GNOME) e já vem com voz e um modelo de visão locais. | Não tem MCP nem Claude Code, e mexer o mouse não pausa a tarefa. |
+| OpenSky | Tem instalador assinado e notarizado. Também controla o Linux (X11, Hyprland, GNOME) e já vem com voz e um modelo de visão locais. | Não tem MCP nem Claude Code, e mexer o mouse não pausa a tarefa. |
 | open-skydive (Anil-matcha) | Pega a base do FreeFall e acrescenta a assinatura Claude via Claude Code. | É derivado e menos documentado que o original; não achei o modo Live full duplex. |
 | open-skydive (Valen-Team) | Tem três níveis de aprovação e o modo Dual, em que um segundo modelo confere o clique. | O modo Dual manda prints a um serviço hospedado pelo próprio time, e o Windows só foi testado com eventos simulados. |
 | open-skydive (Steelman-Labs) | Separa o planejamento (modelo grande) do movimento do mouse (VLA pequeno) e ouve 100% no próprio Mac. | Aceita um tipo de endpoint só. Não achei regra local de confirmação (quem decide perguntar é o modelo). O Dexter roda melhor numa GPU separada. |

@@ -36,7 +36,7 @@ Dates are 19 December 2026 unless stated. "Held-out" means the cases were writte
 | V9 | P | `decision_bench`, 40 calls per shape against the live Decisions API | 144 ms median for the five checks on 40 controls, 182 ms on 160 controls, $0.00014 and $0.00045 per call |
 | V10 | P, held-out | `decision_eval` on 40 labeled screens | Right target 24 of 24, absent 5 of 5, ambiguous 5 of 5, risky 7 of 7, benign 4 of 4, injection 6 of 6, ordinary text 3 of 4 |
 | V11 | H | `tests/decision_trace.rs`: the real router against mock Decision and model services | Decision 2 answers before every click; a literal click asks the main model zero times; injection blocks; a risky action raises a review card; a Decision 2 failure never weakens review; off means never contacted |
-| V12 | U and P, held-out | `routing_eval` on 60 fresh requests, half typed and half spoken style | Local rules alone 26 of 60. With the Decision 2 intent check 57 of 60. No forbidden route in either mode |
+| V12 | U and P, historical | `routing_eval` on 60 requests, including six repeats from prior sets | Local rules alone 26 of 60. With the Decision 2 intent check 57 of 60. [Overlap and limitations](DECISION-2.md#routing-test-overlap). No forbidden route in either mode |
 | V13 | P | `provider_check` against OpenRouter with four models | Plain reply, structured JSON and wrong-key handling pass on all four. Image input passes on three |
 | V14 | P | `provider_check` against local Ollama with `qwen3:0.6b` | Plain and structured replies pass. A screenshot is rejected by this text-only model and Hover retries without it |
 | V15 | U | Windows capture rules as pure functions: a maximized window is captured, hidden, cloaked and click-through windows are not occluders, a title change keeps window identity | Pass on every host |
@@ -44,17 +44,26 @@ Dates are 19 December 2026 unless stated. "Held-out" means the cases were writte
 | V17 | U | Requests that say not to do something never take that action (13 cases); connected clients cannot reach memory however the request is capitalized | Pass |
 | V18 | N | macOS: `examples/native_check` overlay hit test against separate-process windows at layer 26 (`NSStatusWindowLevel + 1`) | Click-through overlay (`ignoresMouseEvents = YES`) passed through and clicked `Archive` in 257 ms; opaque overlay (`ignoresMouseEvents = NO`) refused `Preview` with 0 clicks in 231 ms |
 | V19 | U, N | Incognito shield (`guard.rs` unit tests) and first-run single-credential `doctor` matrix across 7 isolated profiles | Incognito/Private titles and browser chrome badges blocked by default; normal "private equity" page not falsely flagged; password managers stay blocked even with Incognito shield off; all 7 single-credential isolated profiles (`google`, `openai`, `anthropic`, `openrouter`, `claude`, `fish`, `none`) select the expected provider or voice |
+| V21 | U | 20 December 2026. [Contributor report for PR #14](https://github.com/promptadvisers/hover/pull/14), Arch Linux with Hyprland 0.57.2. JavaScript, Rust tests, Clippy and a build check without default features | Reported pass on the submitted revision |
+| V22 | N | 20 December 2026. [Contributor report for PR #14](https://github.com/promptadvisers/hover/pull/14), nested Hyprland 0.57.2 on Arch, GTK 3 fixture with AT-SPI2, virtual pointer and keyboard and `grim` | Contributor reported 42 targets, capture, clicks, Unicode submission, shortcuts, scroll, listener rearming, password and occlusion checks, pause on outside input and stop on synthetic double Escape. This predates the integration changes |
+| V23 | C | 20 December 2026. Integration check in an isolated Debian sid ARM64 container. Temporary component harness using headless Sway, GTK 3, AT-SPI2, virtual input and `grim` | Read 37 controls, clicked Export, submitted `héllo ✓`, captured the window and blocked capture with a visible password field. Hyprland could not start in the container. This did not exercise its listener or placement. Sway was only a test environment |
+| V24 | H | 21 December 2026. Playwright mobile Chromium and WebKit against Hover’s loopback phone service with a simulated desktop | Paired, checked light and dark themes, reached desktop review, stopped the request and disconnected. Simulated a proxy outage, recovery and timeout. No physical phone or live Tailscale network involved. |
+| V25 | H | 21 December 2026. Desktop Chromium and WebKit with simulated mic and provider events | The input meter responded, the test released the device, and hold to talk muted on release and loss of focus. Stop prevented a delayed Fish voice switch from reopening the call. No live microphone or provider call. |
 | V20 | H | Signed-in Antigravity CLI 1.6.1 on macOS, with a temporary MCP registration pointing through a tracing wrapper to `reflexdesk mcp` and an isolated `guard_check --no-desktop` bridge | One `status` call returned `state: idle`, `desktop: false` and `research: false`. The temporary registration was removed and the original server list verified. [Try the status prompt](../INTEGRATIONS.md#connect-the-antigravity-cli) |
+
+## Contributor report
+
+On 20 December 2026, [MatthewSnow2 reported](https://github.com/promptadvisers/hover/pull/7) a manual run of the [earlier revision](https://github.com/promptadvisers/hover/commit/b32d31a79d25972eff1987686e5b766503bf8dd2) of the [Windows fixture](../TESTING.md#4b-windows-desktop-fixture) on a physical x64 PC. The original form registered one refresh, the second form received zero clicks and two synthetic Escape taps stopped input. The revised fixture binds observation to the sample window and also checks clicks while paused. That revision still needs an interactive run. CI compiles the example without driving the desktop.
 
 ## Not verified
 
-These are the honest gaps. Each is a place where a real person at a real machine has not yet confirmed the behavior.
+These areas still need independent hands-on testing.
 
 | Area | Status |
 | --- | --- |
-| Windows desktop control (reading windows, clicking, typing, capture, takeover pause, double Escape) on a real Windows desktop | **X.** The code compiles, its tests pass and the app launches in CI. Nobody has driven a Windows desktop with it |
+| Windows desktop control (reading windows, clicking, typing, capture, takeover pause, double Escape) on a real Windows desktop | **X** for general use. The contributor report covers two disposable forms and synthetic key events only |
 | Windows first-run experience: transparent bar, global shortcut, microphone prompt, credential storage | **X** beyond the launch check |
-| Linux on a real desktop session (X11 or Wayland), voice on WebKitGTK | **X** |
+| Linux desktop control through the app itself (planner, review cards, Decision 2) on Hyprland; Chromium, Firefox and Qt applications; a physical keyboard's double Escape; other compositors and X11; voice on WebKitGTK | **X.** See the contributor fixture report (`V22`) and separate component check (`V23`) |
 | Voice with a real microphone and speakers: meters moving with your voice, barge-in, echo on speakers | **L, not run.** The meter fix is verified at harness level only |
 | Fish Audio Live 3 turn-taking on a new Fish account with default agent settings | **X** |
 | Tab batches on sites other than the fixtures; Safari, Arc, Brave, Edge, Firefox | **X.** Development used Chrome |

@@ -14,13 +14,84 @@ pub use macos::Native;
 pub(crate) use windows::region;
 #[cfg(windows)]
 pub use windows::Native;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::open_browser;
+#[cfg(all(target_os = "linux", feature = "desktop"))]
+pub(crate) use linux::widget::{cancel_anchor, plan_anchor};
+#[cfg(target_os = "linux")]
+pub use linux::Native;
 #[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) mod unsupported;
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+pub(crate) use unsupported::open_browser;
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 pub use unsupported::Native;
 #[cfg(not(any(windows, target_os = "macos")))]
 pub(crate) fn region() -> String {
     String::new()
+}
+
+/// Keep model credentials and proxy secrets out of Linux desktop children.
+#[cfg(target_os = "linux")]
+fn desktop_environment(cmd: &mut std::process::Command) {
+    cmd.env_clear();
+    for name in [
+        "HOME",
+        "PATH",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "USER",
+        "LOGNAME",
+        "SHELL",
+        "TMPDIR",
+        "DISPLAY",
+        "XAUTHORITY",
+        "WAYLAND_DISPLAY",
+        "XDG_RUNTIME_DIR",
+        "XDG_SESSION_TYPE",
+        "XDG_CURRENT_DESKTOP",
+        "XDG_DATA_DIRS",
+        "XDG_DATA_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "GTK_THEME",
+        "GDK_BACKEND",
+        "AT_SPI_BUS_ADDRESS",
+        "XDG_SESSION_DESKTOP",
+        "DESKTOP_SESSION",
+    ] {
+        if let Some(v) = std::env::var_os(name) {
+            cmd.env(name, v);
+        }
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+fn desktop_helpers_do_not_inherit_secrets() {
+    let mut cmd = std::process::Command::new("grim");
+    cmd.env("LOCAL_API_KEY", "fixture")
+        .env("HTTPS_PROXY", "fixture");
+    desktop_environment(&mut cmd);
+    assert!(!cmd
+        .get_envs()
+        .any(|(name, _)| name == "LOCAL_API_KEY" || name == "HTTPS_PROXY"));
+}
+
+/// Session details behind the Linux capability flags, for `doctor`.
+pub fn host_report() -> serde_json::Value {
+    #[cfg(target_os = "linux")]
+    {
+        linux::host().report()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        serde_json::Value::Null
+    }
 }
 
 /// What this build can do on this operating system. The interface, error
@@ -66,6 +137,41 @@ impl Capabilities {
     }
 }
 
+// Session hints only. Never log a socket path or infer permission to control a desktop.
+fn session_hint(present: impl Fn(&str) -> bool) -> &'static str {
+    if present("WAYLAND_DISPLAY") {
+        if present("HYPRLAND_INSTANCE_SIGNATURE") {
+            "hyprland"
+        } else if present("SWAYSOCK") {
+            "sway"
+        } else {
+            "wayland"
+        }
+    } else if present("DISPLAY") {
+        "x11"
+    } else {
+        "none"
+    }
+}
+
+pub(crate) fn linux_session() -> &'static str {
+    session_hint(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty()))
+}
+
+#[test]
+fn linux_display_hints_do_not_confuse_xwayland_or_stale_socket_names() {
+    let identify = |keys: &[&str]| session_hint(|key| keys.contains(&key));
+    assert_eq!(identify(&[]), "none");
+    assert_eq!(identify(&["HYPRLAND_INSTANCE_SIGNATURE", "DISPLAY"]), "x11");
+    assert_eq!(identify(&["SWAYSOCK"]), "none");
+    assert_eq!(identify(&["WAYLAND_DISPLAY", "DISPLAY"]), "wayland");
+    assert_eq!(identify(&["WAYLAND_DISPLAY", "SWAYSOCK"]), "sway");
+    assert_eq!(
+        identify(&["WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE"]),
+        "hyprland"
+    );
+}
+
 pub fn capabilities() -> Capabilities {
     #[cfg(target_os = "macos")]
     {
@@ -101,10 +207,29 @@ pub fn capabilities() -> Capabilities {
             content_protection: true,
         }
     }
-    #[cfg(not(any(windows, target_os = "macos")))]
+    #[cfg(target_os = "linux")]
     {
+        let host = linux::host();
         Capabilities {
             platform: "linux",
+            desktop_control: host.desktop_control(),
+            takeover_monitor: host.desktop_control(),
+            screen_capture: host.screen_capture(),
+            tab_batches: false,
+            displays: false,
+            window_actions: false,
+            system_commands: false,
+            grok_composer: false,
+            credential_store: false,
+            // Wayland compositors do not let an application register one.
+            global_shortcut: std::env::var_os("WAYLAND_DISPLAY").is_none(),
+            content_protection: false,
+        }
+    }
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+    {
+        Capabilities {
+            platform: std::env::consts::OS,
             desktop_control: false,
             takeover_monitor: false,
             screen_capture: false,
@@ -234,6 +359,14 @@ pub(crate) fn covers(
         && other.y + other.h > target.y
 }
 
+/// Only local tab identities and button geometry leave the native lookup.
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+pub struct ChromeClose {
+    pub tab: u64,
+    pub ids: Vec<u64>,
+    pub rect: Rect,
+}
+
 pub trait DesktopDriver: Send + Sync + 'static {
     /// What this driver can do. Test drivers override it to model another host.
     fn supports(&self) -> Capabilities {
@@ -290,6 +423,19 @@ pub trait DesktopDriver: Send + Sync + 'static {
     }
     fn browser_page_on(&self, _display: u32) -> Result<Option<BrowserPage>> {
         Ok(None)
+    }
+    fn chrome_close_target(&self, _window: &WindowInfo, _title: &str) -> Result<ChromeClose> {
+        anyhow::bail!("Named Chrome tab controls require macOS")
+    }
+    fn press_chrome_close(
+        &self,
+        _window: &WindowInfo,
+        _title: &str,
+        _expected: &ChromeClose,
+        _lock: &Interlock,
+        _ticket: u64,
+    ) -> Result<()> {
+        anyhow::bail!("Named Chrome tab controls require macOS")
     }
     fn browser_tab_ids(&self, window: &WindowInfo) -> Result<Vec<u64>> {
         let page = self
@@ -515,11 +661,59 @@ pub fn grid(f: &mut Frame) {
     f.source.push_str(" + grid");
 }
 
+// Only resolve known app names. Passing arbitrary stems to ShellExecute
+// would also make command-line utilities available as desktop apps.
+#[cfg(any(windows, test))]
+fn windows_executable(app: &str) -> Result<String> {
+    let lower = app.trim().to_ascii_lowercase();
+    let stem = lower.strip_suffix(".exe").unwrap_or(&lower);
+    let name = match stem {
+        "google chrome" | "chrome" => "chrome",
+        "microsoft edge" | "edge" | "msedge" => "msedge",
+        "brave browser" | "brave" => "brave",
+        "mozilla firefox" | "firefox" => "firefox",
+        "calculator" | "calc" => "calc",
+        "file explorer" | "explorer" => "explorer",
+        "vs code" | "visual studio code" | "code" => "code",
+        "word" | "microsoft word" | "winword" => "winword",
+        "microsoft excel" | "excel" => "excel",
+        "microsoft powerpoint" | "powerpoint" | "powerpnt" => "powerpnt",
+        "microsoft outlook" | "outlook" => "outlook",
+        "paint" | "mspaint" => "mspaint",
+        "zoom.us" | "zoom" => "zoom",
+        "safari" => anyhow::bail!("Safari is unavailable on Windows. Choose an installed browser."),
+        "arc" | "chromium" | "opera" | "vivaldi" | "zen" | "notepad" | "spotify" | "slack"
+        | "discord" | "cursor" | "notion" | "obsidian" | "figma" | "linear" | "claude"
+        | "chatgpt" | "whatsapp" | "telegram" | "vlc" | "capcut" | "teams" | "onenote"
+        | "antigravity" => stem,
+        _ => anyhow::bail!(
+            "Open this app manually. Hover only launches recognized Windows applications."
+        ),
+    };
+    Ok(format!("{name}.exe"))
+}
+
 #[cfg(test)]
 mod window_rules {
     use super::*;
     fn r(x: f64, y: f64, w: f64, h: f64) -> Rect {
         Rect { x, y, w, h }
+    }
+    #[test]
+    fn windows_launches_only_recognized_applications() {
+        for blocked in [
+            "logoff",
+            "shutdown.exe",
+            "rundll32",
+            "cmd",
+            "unknown",
+            "calc.exe.exe",
+        ] {
+            assert!(windows_executable(blocked).is_err());
+        }
+        assert_eq!(windows_executable("Google Chrome").unwrap(), "chrome.exe");
+        assert_eq!(windows_executable("Calculator").unwrap(), "calc.exe");
+        assert_eq!(windows_executable("Notepad.EXE").unwrap(), "notepad.exe");
     }
     #[test]
     fn a_maximized_window_with_an_invisible_frame_is_still_captured() {

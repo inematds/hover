@@ -14,6 +14,7 @@ enum Scope {
     Posts,
     Headlines,
     TopHeadlines,
+    Items,
     Links,
 }
 
@@ -24,6 +25,8 @@ impl Scope {
             (Self::Posts, false) => "posts",
             (Self::Headlines | Self::TopHeadlines, true) => "headline",
             (Self::Headlines | Self::TopHeadlines, false) => "headlines",
+            (Self::Items, true) => "item",
+            (Self::Items, false) => "items",
             (Self::Links, true) => "link",
             (Self::Links, false) => "links",
         }
@@ -128,7 +131,7 @@ pub(super) struct CloseRequest {
 
 pub(super) fn close_request(goal: &str) -> Option<CloseRequest> {
     static EXPLICIT: LazyLock<regex::Regex> = LazyLock::new(|| {
-        regex::Regex::new(r"^close (?:all (?:of )?)?(?:the |those |these )?tabs (?:that )?(?:you|hover|it) (?:just |recently )?opened(?: (?:just now|earlier))?$").unwrap()
+        regex::Regex::new(r"^(?:(?:i['’]m done with those,? )?you can )?close (?:all (?:of )?)?(?:the |those |these )?tabs (?:that )?(?:you|hover|it) (?:just |recently )?opened(?: (?:just now|earlier))?$").unwrap()
     });
     static RECENT: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(concat!(
@@ -245,9 +248,9 @@ pub(super) fn unresolved_tab_follow_up(goal: &str) -> bool {
 pub(super) fn requested(goal: &str) -> Option<Request> {
     static REQUEST: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(concat!(
-            r"(?i)^open(?:\s+up)?\s+(?:(?P<bulk>each|every|all(?:\s+of)?)\s+)?(?:(?:the|these|those)\s+)?",
-            r"(?:first\s+(?P<count>[0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?",
-            r"(?:visible\s+)?(?P<unpinned>(?:non[\s-]+pinned|unpinned)\s+)?(?:(?P<site>skool|reddit|hacker\s+news|linkedin|substack|medium)\s+(?:community\s+)?)?(?P<scope>top\s+(?:headlines?|stories|results?|posts?|links?)|headlines?|posts?|articles?|stories|links?|results?|videos?|repos?|repositories|threads?|items?|products?|listings?|entries)\b(?P<tail>.*)$"
+            r"(?i)^open(?:\s+up)?\s+(?:(?P<bulk>each(?:\s+of)?|every|all(?:\s+of)?)\s+)?(?:(?:the|these|those)\s+)?",
+            r"(?:(?:first|top)\s+(?P<count>[0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?",
+            r"(?:visible\s+)?(?P<unpinned>(?:non[\s-]+pinned|unpinned)\s+)?(?:(?P<site>skool|reddit|hacker\s+news|linkedin|substack|medium)\s+(?:community\s+)?)?(?P<scope>top\s+(?:headlines?|stories|results?|posts?|links?)|headlines?|posts?|articles?|stories|links?|(?:search\s+)?results?|videos?|repos?|repositories|threads?|items?|products?|listings?|entries)\b(?P<tail>.*)$"
         ))
         .unwrap()
     });
@@ -308,9 +311,8 @@ pub(super) fn requested(goal: &str) -> Option<Request> {
         "headline" | "headlines" => Scope::Headlines,
         "post" | "posts" | "article" | "articles" | "stories" | "thread" | "threads"
         | "top posts" | "top post" => Scope::Posts,
-        // Results, videos, repositories and other list items are the page's
-        // repeated links. The reader picks them by structure, not by noun.
-        _ => Scope::Links,
+        "link" | "links" | "top link" | "top links" => Scope::Links,
+        _ => Scope::Items,
     };
     if matches.name("bulk").is_none()
         && limit.is_none()
@@ -539,7 +541,33 @@ Candidates: {evidence}"#
         .collect())
 }
 
-fn tab_snapshot(device: &dyn DesktopDriver, window: &WindowInfo) -> Result<BTreeSet<u64>> {
+// Read only the pinned window. Never repeat a shortcut to obtain evidence.
+pub(super) fn one_new_tab(
+    before: &BTreeSet<u64>,
+    mut read: impl FnMut() -> Option<BTreeSet<u64>>,
+) -> bool {
+    let mut candidate = None;
+    for delay in [0, 60, 120, 240, 360, 400] {
+        std::thread::sleep(Duration::from_millis(delay));
+        let Some(now) = read() else { return false };
+        if let Some(expected) = candidate {
+            return now == expected;
+        }
+        if &now == before {
+            continue;
+        }
+        if now.len() != before.len() + 1 || !before.is_subset(&now) {
+            return false;
+        }
+        candidate = Some(now);
+    }
+    false
+}
+
+pub(super) fn tab_snapshot(
+    device: &dyn DesktopDriver,
+    window: &WindowInfo,
+) -> Result<BTreeSet<u64>> {
     let ids = device.browser_tab_ids(window)?;
     let tabs: BTreeSet<_> = ids.iter().copied().collect();
     ensure!(
@@ -703,6 +731,15 @@ impl Run<'_> {
         );
         let mut choices = match scope {
             Scope::Links => (0..links.len()).collect(),
+            // Only literal link requests may include navigation or arbitrary
+            // anchors. Require structural evidence for results and list items.
+            Scope::Items => article_headings(&links).unwrap_or_else(|| {
+                links
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(idx, item)| item.link.heading.then_some(idx))
+                    .collect()
+            }),
             Scope::Posts => post_choices(engine, c, &source, &links).await?,
             Scope::Headlines | Scope::TopHeadlines => {
                 let use_section =
@@ -782,7 +819,15 @@ impl Run<'_> {
         let mut review = None;
         for url in &urls {
             let step = navigation::Navigation::web(url, None).step();
-            match guard::judge(&frame, &step, &pick, self.mode, self.origin, false) {
+            match guard::judge_with(
+                &frame,
+                &step,
+                &pick,
+                self.mode,
+                self.origin,
+                false,
+                c.p.client_yolo,
+            ) {
                 Verdict::Allow => {}
                 Verdict::Confirm(reason) => review = Some(reason),
                 Verdict::Block(reason) => bail!("{reason}"),
@@ -1286,4 +1331,24 @@ mod tests {
             assert!(requested(goal).is_none(), "{goal}");
         }
     }
+}
+
+#[test]
+fn conversational_tabs_preserve_intent_count_and_destination() {
+    for text in [
+        "how do I close all the tabs you opened?",
+        "I said don’t close the tabs you opened",
+        "never close the tabs you opened",
+    ] {
+        assert!(close_request(text).is_none(), "{text}");
+    }
+    assert!(close_request(
+        "okay i'm done with those, you can close all the tabs you opened for me"
+    )
+    .is_some());
+    assert!(requested("Open the top four search results in new tabs")
+        .is_some_and(|r| r.limit == Some(4) && r.destination == Destination::Tab));
+    assert!(requested("Open each of these links in new windows")
+        .is_some_and(|r| r.destination == Destination::Window));
+    assert!(requested("open the first 2 recipes and put them all in new windows").is_none());
 }

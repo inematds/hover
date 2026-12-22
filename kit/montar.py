@@ -2,7 +2,7 @@
 
 O Hover é um conjunto de peças trocáveis. Este módulo diz, peça por peça, o que usar no seu caso,
 o que precisa de chave de API (paga por uso) e o que fica no seu computador.
-Fatos lidos no código do Hover 0.8.10 (ANALISE.md). Preços são do próprio projeto ou do fornecedor,
+Fatos lidos no código do Hover 0.8.10 e reconferidos na 0.9.1 (ANALISE.md). Preços são do próprio projeto ou do fornecedor,
 não medidos por nós.
 """
 

@@ -4,6 +4,7 @@ use crate::navigation::{is_browser, same_app, same_page, Destination, Navigation
 pub(super) struct Launch {
     pub value: Value,
     pub pid: Option<u32>,
+    pub window: u64,
     pub preview: bool,
 }
 
@@ -77,13 +78,14 @@ impl Run<'_> {
             model: if explicit { "local" } else { "planner" }.into(),
         };
         let start = Instant::now();
-        let mut verdict = guard::judge(
+        let mut verdict = guard::judge_with(
             origin_frame.unwrap_or(&frame),
             &step,
             &pick,
             self.mode,
             self.origin,
             false,
+            c.p.client_yolo,
         );
         if verdict == Verdict::Allow
             && !self.mode.bypasses_review(self.origin)
@@ -102,6 +104,7 @@ impl Run<'_> {
         let proposal =
             c.k.redactor
                 .display(&format!("Open {}{in_app}{on_display}", nav.label));
+        let mut reviewed = false;
         match verdict {
             Verdict::Preview => {
                 let reason = if self.mode == Mode::Guide {
@@ -120,6 +123,7 @@ impl Run<'_> {
                 return Ok(Launch {
                     value: json!({"message":format!("{reason} · {proposal}. No app opened."),"proposed":proposal,"needs_drive":self.mode==Mode::DryRun,"remaining":1}),
                     pid: None,
+                    window: 0,
                     preview: true,
                 });
             }
@@ -144,6 +148,7 @@ impl Run<'_> {
                     None,
                 )?;
                 self.review(card).await?;
+                reviewed = true;
                 self.tick = Some(Instant::now());
             }
             Verdict::Allow => {}
@@ -220,10 +225,22 @@ impl Run<'_> {
         }
         if let Some(before) = origin_frame {
             let latest = engine.observe(false).await?;
-            ensure!(
+            // A page that updates by itself never keeps the same content for
+            // the length of an approval. The card named the destination and
+            // you approved it, so after a review require the same source
+            // window, not identical text. An unreviewed launch still requires
+            // identical content except elapsed-time spans. The privacy and injection checks always run.
+            let same = if reviewed {
+                latest.window.id == before.window.id && latest.window.pid == before.window.pid
+            } else {
                 latest.identity() == before.identity()
-                    && !latest.restricted
-                    && !guard::private_window(&latest.window)
+                    || (!before.source.contains("(partial)")
+                        && !latest.source.contains("(partial)")
+                        && before.content_identity() == latest.content_identity())
+            };
+            ensure!(
+                same && !latest.restricted
+                    && !guard::private_frame(&latest)
                     && guard::injection_region(&latest).is_none(),
                 "The source window changed. No destination opened."
             );
@@ -443,6 +460,7 @@ impl Run<'_> {
         }
         Ok(Launch {
             preview: false,
+            window: observed.as_ref().map_or(0, |w| u64::from(w.window)),
             pid: observed.filter(|_| verified).map(|v| v.pid),
             value: json!({"answer":c.k.redactor.display(&message),"steps":if review_target.is_some(){2}else{1},"verified":verified,
                 "review_destination":review_target,"reviews_verified":reviews_verified,

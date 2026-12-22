@@ -1,6 +1,27 @@
 # Análise do código do Hover (lida linha a linha, sem rodar)
 
-> Leitura feita em 20/12/2026 no código que está em [`app/`](app/) (cópia da versão 0.8.10, licença MIT). Os caminhos abaixo são relativos a `app/`. **[CÓDIGO]** = visto no código; **[DOC]** = só a documentação diz. A gente NÃO instalou nem rodou o Hover: só leu.
+> Leitura feita em 20/12/2026 na versão **0.8.10** (licença MIT). A pasta [`app/`](app/) hoje tem a **0.9.1**; para abrir os números de linha citados abaixo, use a [cópia da 0.8.10 no histórico](https://github.com/inematds/hover/tree/50fb390/app). O que mudou está na seção 0. Os caminhos são relativos a `app/`. **[CÓDIGO]** = visto no código; **[DOC]** = só a documentação diz. Esta análise foi só leitura; o teste curto num Windows 11 real está no README.
+
+---
+
+## 0. O que mudou na 0.9.1 (conferido em 22/12/2026)
+
+São 63 commits entre a nossa cópia antiga e a 0.9.1. Reconferimos no código os pontos que mais importam; o resto da análise não foi relido linha a linha.
+
+**Continua igual** [CÓDIGO]
+- 45 s para aprovar: `src-rust/src/engine.rs:275`. Esc duas vezes em até 480 ms: `src-rust/src/guard.rs:597`. Até 12 turnos: `src-rust/src/engine/agent.rs:297`.
+- Limiares: injeção ≥ 0,45, confiança < 0,70, risco externo ≥ 0,35 (`guard.rs:346-399`), clareza 1,35 (`decision.rs:13`), dispensa do cartão com < 0,15 e ≥ 0,80 (`guard.rs:444-445`).
+- Orçamento de US$ 1 por dia (`settings.rs:350`), até 240 controles (`model.rs:19`) e 3.400 caracteres de texto (`model.rs:289-310`) por pedido.
+- Nenhum serviço de telemetria achado (busca por sentry, posthog, mixpanel, amplitude e segment). Ponte MCP só em `127.0.0.1` (`bridge.rs:127`).
+
+**Mudou**
+- **Tamanho:** `src-rust/src` foi de 32.165 para 40.433 linhas. O raio-x do kit segue em 8 de 10. Os 98 testes de JavaScript passaram aqui; os testes em Rust, não rodamos.
+- **Linux:** há um adaptador para o Hyprland (`src-rust/src/platform/linux/`, cerca de 4.600 linhas). O controle só liga com `HOVER_HYPRLAND_CONTROL=1`. As seções 1 e 7 abaixo, que dizem "Linux não clica", valem só para a 0.8.10. [CÓDIGO] [DOC] `docs/LINUX.md`
+- **Windows:** só abre programas reconhecidos [DOC]; não usa print nem OCR quando a leitura da janela falha ou vem parcial (`platform/windows.rs`, função `observe`) [CÓDIGO]. Lotes de abas, telas, janelas e comandos do sistema seguem desligados (`platform/mod.rs`) [CÓDIGO].
+- **Celular:** serviço novo em `src-rust/src/phone.rs`, só em `127.0.0.1` e em porta temporária; chega ao telefone pelo Tailscale Serve. O telefone só pede o clique; quem aprova é o computador. [CÓDIGO] [DOC]
+- **Instaladores:** as versões publicadas trazem DMG e EXE. O do Mac é assinado e notarizado [DOC]. Nos dois EXE da 0.9.1 não há assinatura (campo de certificado vazio no arquivo). Os três batem com o SHA-256 e com o atestado do GitHub. A seção 8, que fala em build sem assinatura e sem release, vale para a 0.8.10.
+- **Opção nova de risco:** "Skip routine approvals in YOLO", desligada de fábrica, dispensa o cartão em passo de rotina pedido por outro programa (MCP). A frase "pedido MCP sempre leva cartão" vale com ela desligada. [DOC] `CHANGELOG.md`
+- **Autoria:** 100 commits de 5 pessoas; 84 são do mesmo mantenedor.
 
 ---
 

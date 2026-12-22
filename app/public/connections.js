@@ -1,4 +1,6 @@
+import { MicCheck } from './mic-check.js'
 import { geminiSettings, catalogDialog, catalog } from './voice-catalog.js'
+import { phoneForm, phonePanel } from './phone-panel.js'
 import { bridgeForm, bridgePanel } from './bridge.js'
 import { providerForm, providerPanel, pendingLogin } from './providers.js'
 import { $, all, icon, safe, option, select, sw, header, voices, googleVoice, fireIcon } from './layout.js'
@@ -10,7 +12,9 @@ const services = {
   anthropic: 'Anthropic',
   openai: 'OpenAI',
   compatible: 'Compatible API',
+  local: 'Local server',
 }
+const themes = { system: 'Match system', light: 'Light', dark: 'Dark' }
 const permissionNames = {
   accessibility: 'Accessibility',
   monitor: 'Input monitoring',
@@ -61,7 +65,15 @@ function form() {
        </aside>
        <div class="voice-fields">
        <div class="field-grid"><label>Service${select('voice', voices, 'Voice service')}</label><label>Microphone${select('mic', { '': 'System default' }, 'Microphone')}</label></div>
-        <div id="mic-options">${sw('direct_mic', 'Direct input', 'Boost quiet interfaces. Use headphones and system default for a Mac studio mic on input 1.')}</div>
+        <div class="mic-check" id="mic-check">
+          <div class="button-row">
+            <button type="button" id="check-input" class="soft" aria-describedby="check-hint">Test mic</button>
+            <span class="mic-level" role="meter" aria-label="Microphone level" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><span></span></span>
+            <button type="button" class="quiet" data-permission="microphone" id="mic-settings" hidden>Open settings ${icon('arrow-square-out')}</button>
+          </div>
+          <p class="hint" role="status" id="check-hint"></p>
+        </div>
+        <div id="mic-options">${sw('start_muted', 'Start calls muted', 'Hold to talk in the floating bar, or unmute for continuous speech. Connected time may still be billed.')}${sw('direct_mic', 'Direct input', 'Boost quiet interfaces. Use headphones and system default for a Mac studio mic on input 1.')}</div>
         <div id="fish-voice">${field('fish_voice', 'Voice ID', 'Account default')}</div>
         <p class="hint" id="fish-live-note" hidden>Uses Fish Realtime1-Mini with a Fish API key. No private agent required. Connected time is billed even on mute. Audio, tool results and transcripts go to Fish under your account’s retention settings.</p>
         <div id="agent">
@@ -94,6 +106,8 @@ function form() {
         <div class="button-row"><button data-login="gws" type="button" class="soft" id="login-workspace" hidden>Sign in with Google ${icon('arrow-square-out')}</button><span class="hint" id="gws-note" hidden>Requests read access to Gmail and Calendar.</span></div>
       </div>
       ${bridgeForm()}
+      ${phoneForm()}
+      <div class="group"><h2>Appearance</h2><div class="field-grid"><label>Theme${select('theme', themes, 'Theme')}</label></div><p class="hint" id="theme-hint" hidden></p></div>
       <div class="group"><h2>Local profile</h2><div class="field-grid">${field('display_name', 'Display name', 'Optional', 'maxlength="32"') + field('timezone', 'Time zone', 'local', 'maxlength="64"')}</div><p class="hint">Use local for the system time zone, or enter an IANA name such as Europe/London.</p></div><div class="group"><h2>Application</h2><div class="button-row"><button class="quiet" type="button" data-action="licenses">Interface licenses</button><button type="button" class="soft danger push" data-action="quit">Quit Hover</button></div></div>
     </div>
     </div><footer class="save-bar"><span class="hint" id="save-hint">Changes apply when you save.</span><div class="button-row"><button type="button" class="quiet" id="discard-settings" data-action="discard" hidden>Discard</button><button class="primary">Save settings ${icon('check')}</button></div></footer>
@@ -104,6 +118,47 @@ export function connections({ send, save, refresh, current, notify, protect }) {
   root.innerHTML = form() + catalogDialog()
   const library = catalog({ current, changed, send })
   const micReady = !!navigator.mediaDevices?.getUserMedia
+  const checkButton = $('#check-input')
+  const meter = $('.mic-level')
+  const hint = $('#check-hint')
+  const check = new MicCheck(({ message, active, level, permission }) => {
+    const percent = Math.round(level * 100)
+    meter.firstElementChild.style.width = percent + '%'
+    meter.setAttribute('aria-valuenow', String(percent))
+    if (checkButton.getAttribute('aria-pressed') !== String(active)) {
+      checkButton.textContent = active ? 'Stop test' : 'Test mic'
+      checkButton.setAttribute('aria-pressed', String(active))
+    }
+    $('#mic-settings').hidden = !permission
+    const text = message || defaultHint()
+    if (hint.textContent !== text) hint.textContent = text
+  })
+  function defaultHint() {
+    return $('#direct_mic').checked ? 'Tests the selected device locally for 8 seconds, before Direct input processing.' :
+      'Check the input level for 8 seconds. No recording or voice call.'
+  }
+  function resetCheck() {
+    check.stop()
+    $('#mic-settings').hidden = true
+    hint.textContent = defaultHint()
+  }
+  checkButton.onclick = (event) => {
+    if (!event.isTrusted || document.hidden || activePanel !== 'voice') return
+    if (check.test) return check.stop()
+    if (document.body.classList.contains('live')) {
+      hint.textContent = 'End the current voice call before testing.'
+      return
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+      hint.textContent = 'Microphone testing is unavailable here. Use your system sound settings.'
+      return
+    }
+    library.stop()
+    void check.start($('#mic').value)
+  }
+  window.addEventListener('pagehide', () => check.stop())
+  window.addEventListener('blur', () => check.stop())
+  document.addEventListener('visibilitychange', () => { if (document.hidden) check.stop() })
   const rtc = !!window.RTCPeerConnection,
     pcm = !!window.AudioWorkletNode
   const portraits = {
@@ -121,6 +176,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     activePanel = 'planner',
     version = null,
     generation = 0
+  const phone = phonePanel({ send, notify, protect })
   const bridge = bridgePanel({ send, current, notify, protect })
   const provider = providerPanel({ current, send, notify, values, changed, probe, protect })
   for (const x of all('[data-section]')) {
@@ -131,7 +187,9 @@ export function connections({ send, save, refresh, current, notify, protect }) {
   }
   const panel = (name = activePanel, focus = true) => {
     if (!(name in sections)) return
+    resetCheck()
     bridge.conceal()
+    phone.conceal()
     activePanel = name
     const target = $('#settings-' + name)
     // Reattach the form after a native hide/show. This refreshes the accessibility
@@ -188,13 +246,31 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     $('#gemini-audio').hidden = !googleVoice(voice)
     $('#gemini-mode').textContent =
       voice === 'duplex'
-        ? 'Audio only. Google bills connected time, even on mute. End the call to stop billing.'
+        ? 'For Duplex, hold until the action starts. Muting blocks new actions. Google bills connected time, even on mute.'
         : 'Press Space to interrupt a reply. Your mic pauses during playback to prevent echo.'
     $('#text-hint').hidden = voice !== 'text'
     $('#mic').disabled = voice === 'text'
     $('#mic-options').hidden = voice === 'text'
+    $('#mic-check').hidden = voice === 'text'
+    if (voice === 'text') resetCheck()
+    if (!hint.textContent) hint.textContent = defaultHint()
     $('#pixels').disabled = $('#thumbnails').disabled = !$('#screen').checked
     provider.update(dirty)
+  }
+  const appearance = (s) => {
+    const { omarchy, omarchy_available } = s.appearance || {}
+    const theme = $('#theme')
+    const offered = theme.querySelector('[value=omarchy]')
+    if ((omarchy_available || s.prefs.theme === 'omarchy') && !offered)
+      theme.insertAdjacentHTML('beforeend', option('omarchy', 'Omarchy theme'))
+    else if (!omarchy_available && offered && theme.value !== 'omarchy' && s.prefs.theme !== 'omarchy') offered.remove()
+    const hint = $('#theme-hint')
+    hint.hidden = s.prefs.theme !== 'omarchy'
+    hint.textContent = !omarchy
+      ? 'No readable Omarchy theme was found, so Hover matches the system.'
+      : omarchy.low_contrast
+        ? `${omarchy.name} is too low contrast for ${omarchy.low_contrast}, so Hover uses its built-in ${omarchy.dark ? 'dark' : 'light'} palette.`
+        : `Following ${omarchy.name}. Hover updates when you switch Omarchy themes.`
   }
   const render = (s = current(), force = false) => {
     if (!s?.prefs) return
@@ -209,12 +285,17 @@ export function connections({ send, save, refresh, current, notify, protect }) {
       'Compatible API keys are bound to the saved address ' + s.prefs.compatible_url
     if (s.router_key && !s.keys.compatible)
       $('#key-compatible').textContent = 'OpenRouter key · Default endpoint only'
+    if (s.keys.local)
+      $('#key-local').textContent = s.local_key_tested
+        ? 'Tested this session for ' + s.prefs.local_url
+        : (source[s.sources?.local] || 'Key available') + ' · Test it before use'
     for (const name in permissionNames)
       $('#permission-' + name).textContent = s.permissions[name]
         ? 'Available'
         : name === 'monitor' && s.permissions.monitor_allowed
           ? 'Reconnecting'
           : 'Off'
+    appearance(s)
     $('#repair-access').hidden =
       !s.can_reveal ||
       (s.permissions.accessibility && (s.permissions.monitor || s.permissions.monitor_allowed))
@@ -262,6 +343,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     return next
   }
   async function commit() {
+    resetCheck()
     if (!$('#preferences').reportValidity()) throw Error('Please check your settings.')
     const v = values()
     if (v.timezone && v.timezone !== 'local') {
@@ -301,6 +383,7 @@ export function connections({ send, save, refresh, current, notify, protect }) {
         .catch((error) => {
           if (id === generation) notify(error, true)
         }),
+      phone.sync().catch((error) => notify(error, true)),
       bridge.sync().catch((error) => notify(error, true)),
       navigator.mediaDevices?.enumerateDevices().then((devices) => {
         if (generation !== id) return
@@ -317,7 +400,36 @@ export function connections({ send, save, refresh, current, notify, protect }) {
       }),
     ])
   }
+  function editLocalKey() {
+    if (
+      $('#local_url').value.trim() !== current().prefs.local_url ||
+      $('#local_protocol').value !== current().prefs.local_protocol
+    ) {
+      notify('Save the local address before testing its key.', true)
+      return
+    }
+    const expected = current().settings_id
+    const dialog = $('#dialog')
+    dialog.innerHTML = `<form id="credential"><h2>Local server key</h2><p class="hint">Test key sends the key to ${safe(current().prefs.local_url)} with redirects off. Only test a server you trust. Leave empty to use the saved or environment key. Test again after restarting Hover.</p><input type="password" autocomplete="off" maxlength="2048" placeholder="Paste key" aria-label="Local server key"><div class="button-row"><button class="quiet danger" type="button" id="remove-key">Remove key</button><button type="button" class="soft push" id="cancel-key">Cancel</button><button class="primary">Test key</button></div></form>`
+    const update = (action, value = '') =>
+      protect(null, async () => {
+        $('#credential input').value = ''
+        dialog.close()
+        await send('local_key', { action, value, expected })
+        await refresh()
+        notify(action === 'test' ? 'Key tested for this session' : 'Local key disabled. Environment files are unchanged.')
+      })
+    $('#credential').onsubmit = (e) => {
+      e.preventDefault()
+      update('test', $('#credential input').value.trim())
+    }
+    $('#remove-key').onclick = () => update('forget')
+    $('#cancel-key').onclick = () => dialog.close()
+    dialog.onclose = () => dialog.replaceChildren()
+    dialog.showModal()
+  }
   function editKey(name) {
+    if (name === 'local') return editLocalKey()
     if (
       name === 'compatible' &&
       ($('#compatible_url').value.trim() !== current().prefs.compatible_url ||
@@ -353,7 +465,9 @@ export function connections({ send, save, refresh, current, notify, protect }) {
     $('#save-hint').textContent = 'Unsaved changes'
   }
   $('#preferences').oninput = (e) => {
-    if (e.target.closest('#client-access')) return
+    // Bridge permissions are session controls. The YOLO opt-in is a saved preference.
+    if (e.target.closest('#client-access') && e.target.id !== 'client_yolo') return
+    if (['mic', 'direct_mic', 'voice'].includes(e.target.id)) resetCheck()
     provider.input(e.target)
     changed()
   }
@@ -367,6 +481,8 @@ export function connections({ send, save, refresh, current, notify, protect }) {
   root.onclick = (e) => {
     const el = e.target.closest('button')
     if (!el) return
+    if (el === checkButton) return
+    if (check.test) check.stop()
     const { panel: name, login, key, permission, action } = el.dataset
     if (name) return panel(name)
     if (action === 'licenses')
@@ -428,5 +544,5 @@ export function connections({ send, save, refresh, current, notify, protect }) {
       if (action === 'quit') await send('quit')
     })
   }
-  return { render, probe, panel, stopPreview: library.stop, dirty: () => dirty }
+  return { render, probe, panel, stopPreview: () => { check.stop(); library.stop(); phone.conceal() }, dirty: () => dirty }
 }

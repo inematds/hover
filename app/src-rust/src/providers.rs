@@ -103,6 +103,52 @@ pub fn executable(name: &str) -> Option<PathBuf> {
     }
     found
 }
+// Only expose network routing settings to the two model CLIs. Do not
+// forward proxy credentials, request paths, query tokens or fragments.
+fn proxy_setting(name: &str, value: &str) -> bool {
+    if value.is_empty() || value.len() > 2048 || value.chars().any(char::is_control) {
+        return false;
+    }
+    if name.eq_ignore_ascii_case("NO_PROXY") {
+        return value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-_*:,/[] ".contains(&b));
+    }
+    if value.contains(['@', '\\', '?', '#', '%']) || value.chars().any(char::is_whitespace) {
+        return false;
+    }
+    let Some((_, address)) = value.split_once("://") else {
+        return false;
+    };
+    if address.strip_suffix('/').unwrap_or(address).contains('/') {
+        return false;
+    }
+    reqwest::Url::parse(value).is_ok_and(|url| {
+        matches!(url.scheme(), "http" | "https" | "socks5" | "socks5h")
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
+}
+#[test]
+fn only_plain_proxy_addresses_reach_the_model_clis() {
+    assert!(proxy_setting("http_proxy", "http://127.0.0.1:8888/"));
+    assert!(proxy_setting("ALL_PROXY", "socks5://[::1]:1080"));
+    assert!(proxy_setting("no_proxy", "localhost,127.0.0.1,10.0.0.0/8"));
+    for bad in [
+        "https://user:pass@proxy",
+        "http://host/?key=x",
+        "http://host/secret",
+        "https://host#token",
+        "file:///tmp/proxy",
+        "https://host/../",
+        "http://proxy\n",
+    ] {
+        assert!(!proxy_setting("HTTPS_PROXY", bad));
+    }
+    assert!(!proxy_setting("NO_PROXY", "name:password@proxy"));
+}
+
 pub fn cli(name: &str) -> Result<Command> {
     ensure!(
         matches!(name, "codex" | "claude" | "gws" | "gws-mail"),
@@ -145,6 +191,22 @@ pub fn cli(name: &str) -> Result<Command> {
     ] {
         if let Some(v) = std::env::var_os(n) {
             command.env(n, v);
+        }
+    }
+    if matches!(name, "codex" | "claude") {
+        for var in [
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "NO_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "no_proxy",
+        ] {
+            if let Some(value) = std::env::var(var).ok().filter(|v| proxy_setting(var, v)) {
+                command.env(var, value);
+            }
         }
     }
     for (provider, var) in [("codex", "CODEX_HOME"), ("claude", "CLAUDE_CONFIG_DIR")] {
@@ -716,7 +778,7 @@ Decide the SINGLE best next action to accomplish the user's goal. Return ONLY on
    {{"action":"open_app","app":"App Name","reason":"short status"}}
 3. Click a visible UI control (prefer the exact element id like "el_014" from screen.elements when visible, plus a clear goal describing the control):
    {{"action":"click","target":"el_014","goal":"Click <label>","double":false,"reason":"short status"}}
-4. Type text into a visible editable control (set submit:true to press Enter right after typing, e.g. in a search box):
+4. Type text into a visible editable control. Typing focuses the field automatically. Never click a visible field first just to focus it. Use submit:false for document edits. Set submit:true only when Enter is intended, e.g. in a search box:
    {{"action":"type","target":"el_005","goal":"Type into search box","text":"...","submit":true,"reason":"short status"}}
 5. Scroll the active window:
    {{"action":"scroll","direction":"down","reason":"short status"}}

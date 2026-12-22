@@ -108,21 +108,24 @@ pub(crate) fn hint(text: &str, redactor: &Redactor, limit: usize) -> String {
 }
 
 pub(crate) fn trigger(text: &str, redactor: &Redactor) -> String {
-    let verb = action_word(text);
-    if matches!(verb.as_str(), "type" | "enter" | "write" | "paste") {
-        let lower = text.to_ascii_lowercase();
-        if let Some((index, prefix)) = [" into ", " in "]
-            .into_iter()
-            .filter_map(|prefix| lower.rfind(prefix).map(|index| (index, prefix)))
-            .max_by_key(|(index, _)| *index)
-        {
-            return hint(
-                &format!("{verb}{prefix}{}", &text[index + prefix.len()..]),
-                redactor,
-                200,
-            );
-        }
-        return format!("{verb} current input");
+    // Never infer a destination from an arbitrary "in ..." inside dictated
+    // content. Retain only common field names and redact later typing clauses.
+    static TYPING: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(?i)\b(?:type|enter|write|paste)\s+").unwrap());
+    static FIELD: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"(?i)\s+((?:in|into) (?:the )?(?:project|search|message|subject|title|address|name|email|description|text) (?:field|box|bar))[.!?]?\s*$").unwrap()
+    });
+    if let Some(input) = TYPING.find(text) {
+        let prefix = if input.start() == 0 {
+            input.as_str().trim_end().to_ascii_lowercase()
+        } else {
+            hint(text[..input.end()].trim_end(), redactor, 160)
+        };
+        let target = FIELD
+            .captures(&text[input.end()..])
+            .map(|fields| fields[1].to_ascii_lowercase())
+            .unwrap_or_else(|| "current input".into());
+        return format!("{prefix} {target}");
     }
     hint(text, redactor, 200)
 }
@@ -184,8 +187,18 @@ fn a_spoken_leadin_preserves_the_workflow_name() {
         "Show me my workflows",
         "list saved workflows please",
         "which are my saved work flows?",
+        "Which workflows do I have saved?",
+        "can you show me the routines you've got saved so far",
     ] {
         assert_eq!(command(said), Some(Command::List), "{said}");
+    }
+    // A whole sentence around saving, and "routine" as another word for workflow.
+    for said in [
+        "that worked great so uh save that as a workflow so we can do it again next week",
+        "Save what you just did as a workflow called Weekly Report.",
+        "Turn those steps into a routine I can reuse.",
+    ] {
+        assert!(matches!(command(said), Some(Command::Save(_))), "{said}");
     }
     // A refusal, a question about the feature and an ordinary memory are not commands.
     for said in [
@@ -207,17 +220,19 @@ fn command_text<'a>(goal: &'a str, whole: &'a str) -> Option<Command<'a>> {
     static SAVE: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(concat!(
             r"(?i)^(?:remember how you did (?:that|this|it|the last one)",
-            r"|(?:save|remember|store|keep) (?:(?:that|this|it|the last one) )?(?:as )?",
-            r"(?:a |the |my )?(?:last )?work ?flow)",
-            r"(?:,?\s+(?:as|named|called|and (?:call|name) it|call it|name it)\s+(?P<name>.+))?$"
+            r"|(?:save|remember|store|keep) (?:(?:that|this|it|the last one|what you (?:just )?did) )?(?:as )?",
+            r"(?:a |the |my )?(?:last )?work ?flow",
+            r"|turn (?:those|these|that|this|the) steps into (?:a |an |the )?(?:routine|work ?flow)(?: that i can reuse| i can reuse)?)",
+            r"(?:,?\s+(?:as|named|called|and (?:call|name) it|call it|name it)\s+(?P<name>.+))?",
+            r"(?:\s+so (?:we|i) can (?:do it again|reuse it)(?: next week)?)?$"
         ))
         .unwrap()
     });
     static LIST: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(concat!(
-            r"(?i)^(?:(?:list|show|tell me|what are|which are)(?: me)? (?:all )?(?:of )?",
-            r"(?:my |the |your )?(?:saved )?work ?flows(?: (?:do )?(?:i|you) have(?: saved)?)?",
-            r"|what (?:saved )?work ?flows (?:do (?:i|you) have(?: saved)?|are saved|have i saved))$"
+            r"(?i)^(?:(?:list|show|tell me|what are|which are|give me)(?: me)? (?:all )?(?:of )?",
+            r"(?:my |the |your )?(?:saved )?(?:work ?flows|routines?)(?: (?:do )?(?:i|you) have(?: saved)?| (?:you|i)(?:'ve got|'ve| have got| have| got)?(?: saved)?(?: so far)?| are saved| that (?:i|you) (?:have )?saved)?",
+            r"|(?:what|which) (?:saved )?(?:work ?flows|routines?) (?:do (?:i|you) have(?: saved)?|are saved|have i saved))$"
         ))
         .unwrap()
     });
@@ -465,6 +480,14 @@ mod tests {
         let second = trigger("Type Purple Lake into the project field", &redactor);
         assert_eq!(first, second);
         assert_eq!(first, "type into the project field");
+        assert_eq!(
+            trigger("Type John is in rehab", &redactor),
+            "type current input"
+        );
+        assert_eq!(
+            trigger("Open Notes and type private words", &redactor),
+            "Open Notes and type current input"
+        );
         assert_eq!(
             trigger("Open https://sample.example/private?name=Draft", &redactor),
             "Open [current input]"

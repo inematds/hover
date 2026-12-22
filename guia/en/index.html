@@ -360,8 +360,8 @@
 </div>
 <ul class="fatos">
 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>The app is free and open source (MIT license). You choose which AI it uses.</span></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>For now, it can only click on a Mac. There’s no installer, so you’ll need to build it from the source code.</span></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>We only read the code and ran the kit (66 tests passed on December 20, 2026). We didn’t test Hover on a computer.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>It works best on Mac. Installers are available for Mac and Windows. The Windows version is still experimental.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>We read the code, ran the kit (66 tests passed), and ran a short test of Hover 0.8.10 on a physical Windows 11 computer.</span></li>
 </ul>
 </div>
 <figure class="f1"><img alt="Glass command bar floating above app windows" height="619" src="../assets/hero.jpg" width="1100"/></figure>
@@ -388,8 +388,8 @@
 <tr><th>What powers it</th><td>an OpenAI model</td><td>your subscription (Codex or Claude Code), an API key, or a model on your computer</td></tr>
 <tr><th>How you talk to it</th><td>voice or text</td><td>duplex voice that can listen while it speaks (Fish Audio or Gemini, billed by usage)</td></tr>
 <tr><th>Remembers what worked</th><td>no</td><td>saved workflows after 2 successful runs</td></tr>
-<tr><th>Ready-to-use installer</th><td>yes</td><td>no. You build it from source.</td></tr>
-<tr><th>Operating systems</th><td>Mac</td><td>Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover chatted, opened Notepad, and asked for approval to click. On Linux, it doesn't click.)</td></tr>
+<tr><th>Ready-to-use installer</th><td>yes</td><td>yes, signed on Mac and unsigned on Windows</td></tr>
+<tr><th>Operating systems</th><td>Mac</td><td>Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover chatted, opened Notepad, and asked for approval to click. On Linux, there's only a preview for Hyprland.)</td></tr>
 </tbody>
 </table>
 </div>
@@ -589,13 +589,13 @@
 <section id="abertos"><div class="wrap">
 <p class="kicker">Comparison</p>
 <h2>Hover × Skydive × 5 open-source projects</h2>
-<p class="sub">On December 20, 2026, we read the code for each project. We didn’t test any of them ourselves. Duplex voice listens while it speaks. Local voice turns speech into text on your computer. The X-ray score, from 0 to 10, shows how easy it is to check the code. It looks at the license, tests, safeguards, and where the program sends data.</p>
+<p class="sub">On December 20, 2026, we read the code for each project. We read Hover’s code again on December 22. We only tested Hover, in a short test on Windows. Duplex voice listens while it speaks. Local voice turns speech into text on your computer. The X-ray score, from 0 to 10, shows how easy it is to check the code. It looks at the license, tests, safeguards, and where the program sends data.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th>Project</th><th>Mac</th><th>Windows</th><th>Linux</th><th>Subscription</th><th>Duplex voice</th><th>Local voice</th><th>Saved workflows</th><th>MCP</th><th>Score</th></tr></thead>
 <tbody>
 <tr><th>Skydive (OpenAI)</th><td>yes</td><td>no</td><td>no</td><td>ChatGPT Pro</td><td>no</td><td>no</td><td>no</td><td>no</td><td>—</td></tr>
-<tr><th>Hover</th><td>yes</td><td>partial</td><td>no</td><td>Codex and Claude</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>8</td></tr>
+<tr><th>Hover</th><td>yes</td><td>partial</td><td>partial</td><td>Codex and Claude</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>8</td></tr>
 <tr><th>FreeFall</th><td>yes</td><td>partial</td><td>partial</td><td>Codex</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>8</td></tr>
 <tr><th>OpenSky</th><td>yes</td><td>yes</td><td>yes</td><td>Codex</td><td>no</td><td>yes</td><td>yes</td><td>no</td><td>9</td></tr>
 <tr><th>open-skydive (Anil-matcha)</th><td>yes</td><td>partial</td><td>partial</td><td>Codex and Claude</td><td>no</td><td>yes</td><td>yes</td><td>yes</td><td>9</td></tr>
@@ -617,12 +617,12 @@
 <h3>Features Hover lacks</h3>
 <ul class="lista">
 <li><div><strong>Local voice</strong><span>Hover always sends your voice to Fish Audio or Google.</span></div></li>
-<li><div><strong>Ready-to-use installer</strong><span>OpenSky is the only open-source project with a signed installer.</span></div></li>
-<li><div><strong>Linux control</strong><span>OpenSky and Valen-Team’s open-skydive can click for you on Linux.</span></div></li>
+<li><div><strong>Signed Windows installer</strong><span>An installer is available, but Windows may show a warning or block it.</span></div></li>
+<li><div><strong>Control on any Linux setup</strong><span>Hover can only click on Hyprland, and that feature is in preview. On other Linux setups, OpenSky and Valen-Team’s open-skydive can click for you.</span></div></li>
 </ul>
 </div>
 </div>
-<p class="analogia"><b>In brief:</b> FreeFall is the most popular, with over 30,000 GitHub stars as of December 20, 2026. It sends your entire screen by default. OpenSky is the only one with a signed installer. Valen-Team’s open-skydive checks the click with a second model and sends screenshots to a service run by the team.</p>
+<p class="analogia"><b>In brief:</b> FreeFall is the most popular, with over 30,000 GitHub stars as of December 20, 2026. It sends your entire screen by default. OpenSky has the best support across all three operating systems. Valen-Team’s open-skydive checks the click with a second model and sends screenshots to a service run by the team.</p>
 </div></section>
 
 <section id="kit"><div class="wrap">
@@ -687,10 +687,10 @@
 </div>
 <div class="bloco">
 <h3>Windows and Linux</h3>
-<p>On Windows, we ran a short test on a physical computer. Hover chatted, opened Notepad, and asked for approval before clicking. A longer task returned only text. On Linux, the app opens but doesn't click. If you use Linux, the kit's comparison shows which apps can click: OpenSky and Valen-Team's open-skydive.</p>
+<p>On Windows, we ran a short test on a physical computer. Hover chatted, opened Notepad, and asked for approval before clicking. A longer task returned only text. On Linux, version 0.9.1 can only click on Hyprland, through a preview feature you need to turn on. For other desktop environments, the kit's comparison shows which apps can click: OpenSky and Valen-Team's open-skydive.</p>
 </div>
 </div>
-<p class="analogia"><b>Like in everyday life:</b> A new car has rolled off the assembly line for one city. Everywhere else, the plans are still on paper.</p>
+<p class="analogia"><b>Like in everyday life:</b> A new car has rolled off the assembly line for one city. Everywhere else, it’s still being tested.</p>
 </div>
 
 <div class="questao">
@@ -701,10 +701,10 @@
 <div class="bloco">
 <h3>What we found</h3>
 <ul class="lista">
-<li><div><strong>No signed installer</strong><span>You build the app from source using Node and Rust, two programming tools. It takes about 10 minutes.</span></div></li>
+<li><div><strong>Unsigned Windows installer</strong><span>Windows may show a warning or block the installer. If that happens, keep Windows protection on and build the app from source. It takes about 10 minutes.</span></div></li>
 <li><div><strong>Broad permissions</strong><span>The app asks for Accessibility, Screen Recording, Input Monitoring, and Microphone permissions on your Mac. These let it see your screen, read what you type, control your mouse and keyboard, and hear you.</span></div></li>
 <li><div><strong>No sandbox</strong><span>The app runs outside an isolated environment. It has the same access to your computer as your account.</span></div></li>
-<li><div><strong>Code is 2 days old</strong><span>One maintainer recorded 39 changes in 2 days. No one outside the project has reviewed the code yet.</span></div></li>
+<li><div><strong>Very new code</strong><span>100 changes in 4 days, almost all from one maintainer. Four other people have already submitted fixes.</span></div></li>
 </ul>
 </div>
 <div class="bloco">
@@ -726,7 +726,7 @@
 <ul class="lista sim">
 <li><div><strong>For the kit: a computer with Python 3.10 or later.</strong><span>Mac, Windows, or Linux. The kit doesn’t install or download anything.</span></div></li>
 <li><div><strong>Claude Code or Codex for the easiest setup.</strong><span>These AI tools always ask permission before changing files or running programs on your computer. They run the kit for you.</span></div></li>
-<li><div><strong>For Hover: a Mac.</strong><span>You’ll also need a ChatGPT or Claude subscription, an API key, or a model that runs on your computer.</span></div></li>
+<li><div><strong>For Hover: preferably a Mac.</strong><span>Hover is experimental on Windows. You’ll also need a ChatGPT or Claude subscription, an API key, or a model that runs on your computer.</span></div></li>
 </ul>
 </div>
 <div class="bloco">
@@ -734,7 +734,7 @@
 <ul class="lista">
 <li><div><strong>That you can trust Hover.</strong><span>The X-ray checks whether you can inspect the code. It can’t tell you what the program will do on your computer.</span></div></li>
 <li><div><strong>That a saved workflow makes everything faster.</strong><span>The project hasn’t measured how much time it saves.</span></div></li>
-<li><div><strong>That Hover can click on Windows or Linux.</strong><span>For now, that works only on Mac.</span></div></li>
+<li><div><strong>That Hover clicks reliably on Windows or Linux.</strong><span>The project itself has verified this only on Mac.</span></div></li>
 </ul>
 </div>
 </div>
@@ -743,22 +743,24 @@
 <section id="instalar"><div class="wrap">
 <p class="kicker">Install</p>
 <h2>How to install Hover on Mac, Windows, and Linux</h2>
-<p class="sub">Hover has no installer, so you build it from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.8.10 documentation and source code. <strong>We ran Hover only on a physical Windows 11 computer in a short test on December 20, 2026 (results below). We didn't test it on Mac or Linux.</strong> Use a test account on your computer and keep your banking and email apps closed.</p>
+<p class="sub">On Mac and Windows, you can download the installer from the <a href="https://github.com/promptadvisers/hover/releases/latest" target="_blank" rel="noopener">original project's releases page</a>. According to the project, the Mac installer is signed and the Windows installer is unsigned. You can also build Hover from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.9.1 documentation and source code. <strong>We ran Hover only on a physical Windows 11 computer in a short test on December 20, 2026, using version 0.8.10 (results below). We didn't test it on Mac or Linux.</strong> Use a test account on your computer and keep your banking and email apps closed.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th></th><th>Mac (14 or later)</th><th>Windows 10 and 11</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><th>Clicks and types in other apps</th><td>yes</td><td>In our test, Hover opened Notepad and asked for approval to click. A longer task didn't run.</td><td>no</td></tr>
-<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>The code is ready. We couldn't measure its behavior in our test.</td><td>no</td></tr>
+<tr><th>Clicks and types in other apps</th><td>yes</td><td>In our test, Hover opened Notepad and asked for approval to click. A longer task didn't run.</td><td>only on Hyprland, with a preview you can turn on</td></tr>
+<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>The code is ready. We couldn't measure its behavior in our test.</td><td>only in the Hyprland preview, without testing on a physical keyboard and mouse</td></tr>
 <tr><th>Chat, search, images, and MCP bridge</th><td>yes</td><td>Chat worked in our test. Search, images, and the MCP bridge were untested.</td><td>expected to work, unverified</td></tr>
 <tr><th>Where it stores keys</th><td>Keychain</td><td>Credential Manager</td><td>only in environment variables or ~/.env</td></tr>
 </tbody>
 </table>
 </div>
-<p class="sub">All three operating systems require <strong>Node.js 24 or later</strong> and <strong>Rust 1.95 or later</strong> (installed with rustup).</p>
+<p class="sub">To build from source, all three operating systems require <strong>Node.js 24 or later</strong> and <strong>Rust 1.95 or later</strong> (installed with rustup).</p>
 <div class="cartoes3">
 <div class="bloco">
 <h3>Mac</h3>
+<p><strong>Using the installer:</strong> open Hover-macOS.dmg, drag Hover to Applications, and go to the permissions section below.</p>
+<p><strong>From source:</strong></p>
 <ol class="tres">
 <li><p>In Terminal, install the Apple tools with <code>xcode-select --install</code>.</p></li>
 <li><p>Install Node.js 24+ and Rust (<code>curl https://sh.rustup.rs -sSf | sh</code>).</p></li>
@@ -771,6 +773,8 @@ npm run dev</pre></div>
 </div>
 <div class="bloco">
 <h3>Windows (experimental)</h3>
+<p><strong>Using the installer:</strong> use x64 for Intel or AMD and arm64 for Snapdragon. If Windows blocks the installer, keep Windows protection on.</p>
+<p><strong>From source:</strong></p>
 <ol class="tres">
 <li><p>Install <strong>Visual Studio Build Tools</strong> with the "Desktop development with C++" workload. Windows 11 includes <strong>WebView2</strong>. On Windows 10, download it from Microsoft’s website.</p></li>
 <li><p>Install Node.js 24+ and Rust (rustup-init.exe from the Rust website).</p></li>
@@ -780,12 +784,12 @@ npm run dev</pre></div>
 npm ci --ignore-scripts --no-audit --no-fund
 npm run dev</pre></div>
 <p class="mut">In PowerShell, if the script execution policy blocks npm, use npm.cmd instead of npm.</p>
-<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. In our test, screen control only partially worked, so expect surprises.</p>
-<p class="mut"><strong>Our test on a physical Windows 11 computer (December 20, 2026).</strong> We used a test account, Safety mode, and Codex through the ChatGPT subscription. Here's what the screenshots showed:</p>
+<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. On Windows, Hover only opens programs it recognizes. In our test, screen control only partially worked, so expect surprises.</p>
+<p class="mut"><strong>Our test on a physical Windows 11 computer (December 20, 2026, version 0.8.10).</strong> We used a test account, Safety mode, and Codex through the ChatGPT subscription. Here's what the screenshots showed:</p>
 <ul class="mut" style="margin:8px 0 0 18px;line-height:1.55"><li>The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it.</li><li>Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected. When asked "what is 2 + 2?", it replied "2 + 2 = 4."</li><li>"Open Notepad" opened Notepad. The same request in Portuguese ("abra o Bloco de Notas") returned only instructions for how to do it.</li><li>"type hello in Notepad" displayed an approval card (target: Notepad's new tab button, risk: 20%). We didn't approve it, and the request expired without any action.</li><li>A longer task involving the numbers 1 through 40 returned only text. As a result, we couldn't test pausing by moving the mouse or pressing Esc twice.</li><li>The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.</li></ul>
 </div>
 <div class="bloco">
-<h3>Linux (preview, no clicking)</h3>
+<h3>Linux (preview, clicking only on Hyprland)</h3>
 <ol class="tres">
 <li><p>On Ubuntu or Debian, install the libraries (see app/docs/LINUX.md for Fedora and Arch).</p></li>
 <li><p>Install Node.js 24+ and Rust.</p></li>
@@ -794,7 +798,7 @@ npm run dev</pre></div>
 <div class="pedido"><pre>sudo apt-get install -y build-essential pkg-config file curl \
   libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev \
   librsvg2-dev libxdo-dev patchelf xdg-utils</pre></div>
-<p class="mut">Chatting with the model, memory, search, Studio, and the MCP bridge are expected to work on Linux but haven't been verified. Hover can't read or control other windows, and the global shortcut works only on X11. Wayland doesn't support it.</p>
+<p class="mut">Chatting with the model, memory, search, Studio, and the MCP bridge are expected to work on Linux but haven't been verified. The global shortcut works only on X11. Wayland doesn't support it. For Hover to click, you need Hyprland 0.55 or newer and must start Hover with <code>HOVER_HYPRLAND_CONTROL=1 npm run dev</code>. The project tested clicking only with test windows.</p>
 </div>
 </div>
 </div></section>
@@ -806,9 +810,9 @@ npm run dev</pre></div>
 <li><p><strong>Connect a model.</strong> In Console &gt; Connections &gt; Execution, choose Codex (sign in with ChatGPT) or Claude Code (sign in with Claude). Both use your subscription through the official software installed on your computer. You can also use an API key or a local model (Ollama, LM Studio). Small models tend to plan poorly.</p></li>
 <li><p><strong>Open the bar.</strong> On Mac, press Option + Space. On Windows and Linux, press Ctrl + Alt + Space. If another app uses the shortcut, click the Hover icon in the menu bar (in the system tray on Windows).</p></li>
 <li><p><strong>First request:</strong> For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac. On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.</p></li>
-<li><p><strong>Pause and stop:</strong> On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. These safeguards are implemented on Windows but haven't been verified. They're unavailable on Linux. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.</p></li>
+<li><p><strong>Pause and stop:</strong> On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task, even while Hover is still deciding what to do. These safeguards are implemented on Windows but haven't been verified. On Linux, they're available only in the Hyprland preview. If Hover pauses after you say yes, choose Resume within 45 seconds. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.</p></li>
 <li><p><strong>Use the Console for bigger tasks.</strong> Web search requires a Firecrawl key, and generating images in Studio requires a Google AI Studio key.</p></li>
-<li><p><strong>Voice is optional.</strong> Use Fish Audio with a Fish key or Gemini Live with a Google key. You can use text without a key. Wear headphones when using voice.</p></li>
+<li><p><strong>Voice is optional.</strong> Use Fish Audio with a Fish key or Gemini Live with a Google key. You can use text without a key. Wear headphones when using voice. You can test your microphone first, then press and hold the Hold to talk button to speak.</p></li>
 <li><p><strong>Save a workflow.</strong> When a task succeeds twice, Hover offers to save the steps. The saved steps guide the next run. You still have to approve actions yourself, and we haven’t measured any speed gains.</p></li>
 </ol>
 <div class="cartoes3">
@@ -832,12 +836,12 @@ npm run dev</pre></div>
 <button class="btn" id="copiar" type="button">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="copiarTxt">Copy the prompt</span></button>
 </div>
-<pre id="pedidoTxt">Read the https://github.com/inematds/hover repository, including the README.en.md, ANALISE.md, COMPARACAO.md, and the kit folder. Explain in plain language what Hover does, how it decides what to click, what data leaves my computer, how much it costs, and what the risks are. Wait for me to say yes before installing anything. First, ask me what kind of computer I use (Mac, Windows, or Linux), whether I subscribe to ChatGPT or Claude, whether I’m willing to pay for API usage, and whether I want all screen data to stay on my computer. Download the repository into a folder of my own, run the kit’s tests, and show me that they passed. Run "python3 -m kit comparar" and "python3 -m kit montar" using my answers, and explain the results. Only then, if I say yes, walk me through building Hover from the app/ folder, one step at a time. Use a test account on my computer and turn on Safety mode. Use two presses of the Esc key as a safeguard to stop Hover.</pre>
+<pre id="pedidoTxt">Read the https://github.com/inematds/hover repository, including the README.en.md, ANALISE.md, COMPARACAO.md, and the kit folder. Explain in plain language what Hover does, how it decides what to click, what data leaves my computer, how much it costs, and what the risks are. Wait for me to say yes before installing anything. First, ask me what kind of computer I use (Mac, Windows, or Linux), whether I subscribe to ChatGPT or Claude, whether I’m willing to pay for API usage, and whether I want all screen data to stay on my computer. Download the repository into a folder of my own, run the kit’s tests, and show me that they passed. Run "python3 -m kit comparar" and "python3 -m kit montar" using my answers, and explain the results. Only then, if I say yes, walk me through installing Hover using the installer or the app/ folder, one step at a time. Use a test account on my computer and turn on Safety mode. Use two presses of the Esc key as a safeguard to stop Hover.</pre>
 </div>
 <span aria-live="polite" class="vh" id="aviso" role="status"></span>
 <div class="cartoes3">
 <div class="bloco"><h3>Just want to see how it works?</h3><p class="mut">Read the <a href="https://github.com/inematds/hover/blob/main/ANALISE.md" target="_blank" rel="noopener">code analysis (in Portuguese)</a> and the <a href="https://github.com/inematds/hover/blob/main/COMPARACAO.md" target="_blank" rel="noopener">comparison (in Portuguese)</a>.</p></div>
-<div class="bloco"><h3>Where can I download it?</h3><p class="mut">Hover comes as source code. You build it from the app/ folder. Find the repository at <a href="https://github.com/inematds/hover" target="_blank" rel="noopener">github.com/inematds/hover</a>.</p></div>
+<div class="bloco"><h3>Where can I download it?</h3><p class="mut">The installer for Mac and Windows is on the <a href="https://github.com/promptadvisers/hover/releases/latest" target="_blank" rel="noopener">original project’s releases page</a>. The code, analysis, and kit are at <a href="https://github.com/inematds/hover" target="_blank" rel="noopener">github.com/inematds/hover</a>.</p></div>
 <div class="bloco"><h3>Are you technical?</h3><p class="mut">The <a href="https://github.com/inematds/hover/blob/main/README.en.md" target="_blank" rel="noopener">README</a> lists the commands, all 9 steps, and the files. To build from scratch, see the <a href="https://github.com/inematds/hover/blob/main/PLAYBOOK.md" target="_blank" rel="noopener">playbook (in Portuguese)</a>.</p></div>
 </div>
 </div></div></section>
@@ -857,19 +861,19 @@ npm run dev</pre></div>
 <p class="kicker">Measured</p>
 <h2>The numbers and who measured them</h2>
 <div class="numeros">
-<div class="numero"><b>66 out of 66</b><span>kit tests passed when we ran them on December 20, 2026.</span></div>
-<div class="numero"><b>8 out of 10</b><span>for Hover in the kit’s X-ray on December 20, 2026. It measures how easy it is to check the code.</span></div>
+<div class="numero"><b>66 out of 66</b><span>kit tests passed when we ran them on December 22, 2026.</span></div>
+<div class="numero"><b>8 out of 10</b><span>for Hover 0.9.1 in the kit’s X-ray on December 22, 2026. It measures how easy it is to check the code.</span></div>
 <div class="numero"><b>57 out of 60</b><span>prompts understood by Decision 2, compared with 26 using local rules alone. The project reported this result.</span></div>
 <div class="numero"><b>0.39 s</b><span>for one click with Decision 2, compared with 4.7 s with the main model. The project measured this on a Mac in a test window.</span></div>
 </div>
-<p class="sub fonte">Sources: the code analysis (ANALISE.md) and the Hover 0.8.10 documentation (MIT license). The Hover project measured the Decision 2 results.</p>
+<p class="sub fonte">Sources: the code analysis (ANALISE.md) and the Hover 0.9.1 documentation (MIT license). The Hover project measured the Decision 2 results.</p>
 </div></section>
 
 <section id="perguntas"><div class="wrap"><div class="col">
 <p class="kicker">Questions</p>
 <h2>Questions before you get started</h2>
 <div class="faq">
-<details><summary>Did you test Hover?</summary><p>No. We read the code file by file and ran the kit. We didn’t install Hover or Skydive on a computer.</p></details>
+<details><summary>Did you test Hover?</summary><p>Only partly. We read the code, ran the kit, and briefly tested Hover 0.8.10 on a Windows 11 computer. It chatted, opened Notepad, and asked for approval before clicking. We didn’t test version 0.9.1 on a computer, Hover on Mac or Linux, or Skydive.</p></details>
 <details><summary>Is Hover made by OpenAI?</summary><p>No. It’s an open-source project by a different developer. It does the same kind of work as Skydive. The app/ folder in this repository contains a copy of Hover’s open-source code under the MIT license.</p></details>
 <details><summary>Do I need to know how to code?</summary><p>You can understand and run the kit by pasting the prompt into your AI. To use Hover today, you need to build the app from source on your Mac. Your AI can guide you one step at a time.</p></details>
 <details><summary>What is YOLO mode?</summary><p>YOLO mode skips the approval card for actions you request, including purchases. Safety mode is the default and gives you 45 seconds to approve.</p></details>

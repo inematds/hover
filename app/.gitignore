@@ -1,6 +1,7 @@
 # Build and runtime artifacts
 /node_modules/
 /dist/
+/phone-dist/
 /release/
 /artifacts/
 /dependency-sources/
@@ -27,3 +28,11 @@
 /handoff/
 /production/
 /evidence/
+
+# Publisher credentials
+*.p8
+*.p12
+*.pfx
+*.key
+*.keychain-db
+__pycache__/

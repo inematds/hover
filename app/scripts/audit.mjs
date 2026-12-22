@@ -16,14 +16,56 @@ const faults = [],
   checks = []
 const only = process.env.ENGINE
 const local = 'http://127.0.0.1:17773/'
-const fixtures = () => {
+const fixtures = (opts = 'light') => {
+  const { theme: look = 'light', wayland = false } = typeof opts === 'string' ? { theme: opts } : opts || {}
+  // Omarchy palettes as Hover sends them after its contrast check.
+  const palettes = {
+    'omarchy-dark': {
+      name: 'Starship',
+      dark: true,
+      low_contrast: null,
+      colors: {
+        background: '#1c1c1e',
+        foreground: '#f5f5f7',
+        accent: '#ff9f0a',
+        red: '#ff5f4a',
+        green: '#ff9f0a',
+        yellow: '#ffc27a',
+        orange: '#ff6a3d',
+        magenta: '#ff8fa3',
+        cyan: '#a6dcef',
+      },
+    },
+    'omarchy-light': {
+      name: 'Paper',
+      dark: false,
+      low_contrast: null,
+      colors: {
+        background: '#ffffff',
+        foreground: '#111111',
+        accent: '#1d4ed8',
+        red: '#b91c1c',
+        green: '#15803d',
+        yellow: '#a16207',
+        orange: '#c2410c',
+        magenta: '#a21caf',
+        cyan: '#0e7490',
+      },
+    },
+    'omarchy-low': { name: 'Flexoki Light', dark: false, low_contrast: 'interface text', colors: null },
+  }
+  const omarchy = palettes[look] || palettes['omarchy-dark']
+  const theme = palettes[look] ? 'omarchy' : look
+  const appearance = (theme) => ({ theme, omarchy: theme === 'omarchy' ? omarchy : null, omarchy_available: true })
   const surface = new URLSearchParams(location.search).get('surface')
   const callbacks = [],
     listeners = []
   const state = {
+    wayland: !!wayland,
     prefs: {
       vessel: 'codex',
       local_only: false,
+      client_yolo: false,
       codex_profile: '',
       claude_profile: '',
       claude_use_token: false,
@@ -47,12 +89,14 @@ const fixtures = () => {
       display_name: '',
       timezone: 'local',
       budget: 1,
+      theme,
       agent_id: '',
       fish_voice: '',
       gemini_voice: 'Aoede',
       gemini_locale: '',
       duplex_voice: 'Fola',
       mic: '',
+      start_muted: false,
       local_url: 'http://127.0.0.1:11434/v1',
       local_model: 'test',
       compatible_url: 'https://example.org/v1',
@@ -66,6 +110,7 @@ const fixtures = () => {
     state: 'idle',
     shortcut: 'Alt+Space',
     cost: [0, 0, 0],
+    appearance: appearance(theme),
   }
   const step = {
     at: '2026-12-01T19:02:01Z',
@@ -98,6 +143,7 @@ const fixtures = () => {
   }
   const calls = []
   let saved = [],
+    phone = false,
     bridge = false,
     access = null
   let activeChat = 1, lastChat = 1
@@ -110,7 +156,7 @@ const fixtures = () => {
   const fire = (kind, payload) => {
     for (const id of listeners) callbacks[id]({ payload: { kind, payload: structuredClone(payload) } })
   }
-  window.lab = { calls, fire, state, step, card, signed: new Set(), tests: [] }
+  window.lab = { disconnectPhone: () => { phone = false }, calls, fire, state, step, card, signed: new Set(), tests: [] }
   let pendingLogin, resolveLogin, rejectLogin
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: surface } },
@@ -123,7 +169,13 @@ const fixtures = () => {
       }
       const { op, data } = args
       calls.push({ op, data })
+      if (op === 'local_key') {
+        if (data.expected !== state.settings_id) throw Error('Obsolete settings')
+        state.keys.local = state.local_key_tested = data.action === 'test'
+        return {}
+      }
       if (op === 'snapshot') return structuredClone(state)
+      if (op === 'appearance') return structuredClone(state.appearance)
       if (op === 'auth_status') {
         const snap = data.draft
         const session = (name) => snap[name + '_profile'] || ''
@@ -237,6 +289,10 @@ const fixtures = () => {
       }
       if (op === 'client_command')
         return { command: '/Applications/Hover.app/Contents/MacOS/reflexdesk', args: ['mcp'] }
+      if (op === 'phone') {
+        if (data.action !== 'status' && data.action !== 'show') phone = data.action === 'start'
+        return { active: phone, paired: false, port: 17214, code: data.action === 'show' ? 'ABCDEF123456' : null }
+      }
       if (op === 'bridge') {
         if (data.enabled) access = data.access
         if (data.enabled != null) bridge = data.enabled
@@ -248,14 +304,17 @@ const fixtures = () => {
         }
       }
       if (op === 'select_model') {
-        if (data.expected !== state.settings_id || !['vessel', 'voice', 'codex_model'].includes(data.field))
+        if (data.expected !== state.settings_id || !['vessel', 'voice', 'model'].includes(data.field))
           throw Error('Invalid choice')
         if(data.field ==='vessel' && ['astra_fast','sol_ultrafast','codex'].includes(data.choice)){
           state.prefs.vessel='codex'
           state.prefs.codex_preset=data.choice==='codex'?'standard':data.choice
         } else {
-          state.prefs[data.field] = data.choice
-          if (data.field === 'codex_model') state.prefs.codex_preset = 'standard'
+          if (data.field === 'model') {
+            if (['gemini', 'carbon'].includes(state.prefs.vessel)) throw Error('Fixed model')
+            state.prefs[state.prefs.vessel + '_model'] = data.choice
+            if (state.prefs.vessel === 'codex') state.prefs.codex_preset = 'standard'
+          } else state.prefs[data.field] = data.choice
         }
         state.settings_id = String(calls.length)
         fire('settings', state)
@@ -263,6 +322,7 @@ const fixtures = () => {
       if (op === 'prefs') {
         if (data.expected !== state.settings_id) throw Error('Obsolete settings')
         state.prefs = data.draft
+        state.appearance = appearance(state.prefs.theme)
         state.settings_id = String(calls.length)
         fire('settings', state)
       }
@@ -306,6 +366,8 @@ const fixtures = () => {
           })
         return { url: document.querySelector('#canvas').toDataURL() }
       }
+      if (op === 'set_fish_voice' && lab.pauseSwitch)
+        return new Promise((resolve) => { lab.finishSwitch = resolve })
       if (op === 'voice_open') return { id: data.id }
       if (['new_chat', 'switch_chat', 'clear_chat'].includes(op)) {
         chatTurns.set(activeChat, op === 'clear_chat' ? [] : currentTurns())
@@ -391,7 +453,7 @@ const run = async (engine) => {
         })
       })
       await page.addInitScript({ path: axeSource })
-      await page.addInitScript(fixtures)
+      await page.addInitScript(fixtures, process.env.AUDIT_THEME || 'light')
       await page.goto(local + 'index.html?surface=' + surface)
       const snap = async (label) => {
         await page.evaluate(async () => {
@@ -471,7 +533,8 @@ const run = async (engine) => {
             const top = document.elementFromPoint(x, y)
             if (
               !top ||
-              (top.closest('.save-bar,#notice,.app-head') && !el.closest('.save-bar,#notice,.app-head'))
+              (top.closest('.save-bar,#notice,.app-head,.choice-menu') &&
+                !el.closest('.save-bar,#notice,.app-head,.choice-menu'))
             )
               continue
             if (el.closest('#scroll') && !top.closest('#scroll') && !modal) continue
@@ -546,6 +609,8 @@ const run = async (engine) => {
       await page.waitForSelector('body[data-ready]', { state: 'attached' })
       await snap(surface)
       if (surface === 'console') {
+        assert.equal(await page.locator('[role="combobox"]').count(), 0)
+        assert.equal(await page.locator('.choice-menu').count(), 0)
         await page.emulateMedia({ reducedMotion: 'reduce' })
         assert.equal(
           await page
@@ -574,7 +639,7 @@ const run = async (engine) => {
         await snap('conversation')
         await action('new-chat')
         assert(await page.isVisible('.chat-model'))
-        await action('codex-model')
+        await action('pick-model')
         await page.getByRole('dialog', { name: 'Codex model' }).waitFor()
         await click('#dialog [value=cancel]')
         await click('[data-starter="label Hello"]')
@@ -838,6 +903,9 @@ const run = async (engine) => {
         assert(await page.isVisible('.telemetry'))
         assert.equal(await page.innerText('#total'), '574')
         await snap('session-inspect')
+        await emit('run_error', { req_id: 'blocked-window', message: 'A different app is covering this control' })
+        assert.match(await page.locator('#answer .stop-help').innerText(), /overlapping panels/)
+        await snap('covered-control-help')
         await action('details-pane')
         await action('replay')
         await action('replay')
@@ -900,6 +968,111 @@ const run = async (engine) => {
         for (const p of ['planner', 'voice', 'permissions', 'keys', 'integrations']) {
           await click('[data-panel="' + p + '"]')
           await snap('connections-' + p)
+          if (p === 'voice') {
+            const opens = (await calls('voice_open')).length
+            await page.evaluate(() => {
+              const original = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
+              const Context = window.AudioContext
+              lab.stopCount = 0
+              const track = { addEventListener() {}, stop() { lab.stopCount++ } }
+              Object.defineProperty(navigator, 'mediaDevices', {
+                configurable: true,
+                value: {
+                  enumerateDevices: async () => [],
+                  getUserMedia: async () => {
+                    if (lab.deny) throw new DOMException('Denied', 'NotAllowedError')
+                    return { getTracks: () => [track], getAudioTracks: () => [track] }
+                  },
+                },
+              })
+              window.AudioContext = class {
+                async resume() {}
+                async close() {}
+                sampleRate = 48000
+                createMediaStreamSource() { return { connect() {}, disconnect() {} } }
+                createAnalyser() {
+                  return { frequencyBinCount: 512, disconnect() {}, getFloatTimeDomainData(x) { x.fill(.0625) } }
+                }
+              }
+              lab.restoreMic = () => {
+                window.AudioContext = Context
+                if (original) Object.defineProperty(navigator, 'mediaDevices', original)
+                else delete navigator.mediaDevices
+              }
+              document.querySelector('#check-input').click()
+            })
+            assert.equal(await page.innerText('#check-input'), 'Test mic')
+            await page.locator('#notice').waitFor({ state: 'hidden' })
+            await click('#check-input')
+            await page.waitForSelector('.mic-level[aria-valuenow="63"]')
+            await snap('mic-check')
+            await click('#check-input')
+            assert.equal(await page.evaluate(() => lab.stopCount), 1)
+            await page.evaluate(() => { lab.deny = true })
+            await click('#check-input')
+            await page.waitForSelector('#mic-settings')
+            await page.evaluate(() => { lab.deny = false })
+            await click('#check-input')
+            await page.waitForSelector('.mic-level[aria-valuenow="63"]')
+            await click('#choose-permissions')
+            assert.equal(await page.evaluate(() => lab.stopCount), 2)
+            await page.evaluate(() => lab.restoreMic())
+            await click('#choose-voice')
+            assert.equal((await calls('voice_open')).length, opens)
+          }
+          if (p === 'permissions') {
+            for (const [canReveal, monitor, visible] of [[true, false, true], [false, false, false], [true, true, false]]) {
+              await page.evaluate(([canReveal, monitor]) => {
+                lab.state.can_reveal = canReveal
+                lab.state.permissions.monitor = monitor
+                lab.fire('settings', lab.state)
+              }, [canReveal, monitor])
+              await page.waitForSelector('#repair-access', { state: visible ? 'visible' : 'hidden' })
+            }
+          }
+          if (p === 'integrations') {
+            const initial = await page.inputValue('#theme')
+            for (const choice of [initial === 'light' ? 'dark' : 'light', ...(initial === 'omarchy' ? [] : [initial])]) {
+              await page.selectOption('#theme', choice)
+              await click('.save-bar .primary')
+              await page.waitForFunction((theme) =>
+                lab.state.prefs.theme === theme && document.documentElement.dataset.theme === theme, choice)
+              await page.waitForSelector('#discard-settings', { state: 'hidden' })
+            }
+            for (const choice of initial === 'omarchy' ? ['light', 'omarchy'] : ['omarchy', initial]) {
+              await page.selectOption('#theme', choice)
+              await click('.save-bar .primary')
+              await page.waitForFunction((theme) => {
+                const { omarchy } = lab.state.appearance
+                const root = document.documentElement
+                const painted = root.style.getPropertyValue('--theme-background')
+                if (lab.state.prefs.theme !== theme) return false
+                if (theme !== 'omarchy') return !painted
+                return root.dataset.theme === (omarchy.dark ? 'dark' : 'light') && painted === (omarchy.colors?.background || '')
+              }, choice)
+              await page.waitForSelector('#discard-settings', { state: 'hidden' })
+              assert.equal(await page.isHidden('#theme-hint'), choice !== 'omarchy')
+              if (choice === 'omarchy') {
+                const { name, low_contrast } = await page.evaluate(() => lab.state.appearance.omarchy)
+                const hint = await page.textContent('#theme-hint')
+                assert(hint.includes(name) && hint.includes('built-in') === !!low_contrast, hint)
+              }
+            }
+            await page.evaluate(() => {
+              lab.state.appearance.omarchy_available = false
+              lab.fire('settings', lab.state)
+            })
+            assert.equal(await page.locator('#theme [value=omarchy]').count(), initial === 'omarchy' ? 1 : 0)
+            await page.evaluate(() => {
+              lab.state.appearance.omarchy_available = true
+              lab.fire('settings', lab.state)
+            })
+            assert.equal(await page.locator('#theme [value=omarchy]').count(), 1)
+            await page.locator('#theme').scrollIntoViewIfNeeded()
+            await page.locator('.group:has(#theme)').screenshot({
+              path: join(out, name + '-appearance.png'), animations: 'disabled',
+            })
+          }
           if (p === 'planner') {
             for (const w of [1050, 1090, 1112, 1140, 1176, 1400, 1850]) {
               await page.setViewportSize({ width: w, height: 896 })
@@ -967,6 +1140,24 @@ const run = async (engine) => {
         checks.push(name + ' voice choices, independent planning, mute, duration, onboarding, small windows')
         assert.equal(await page.isChecked('#client-desktop'), true)
         assert.equal(await page.isChecked('#client-research'), false)
+        assert.equal(await page.isChecked('#client_yolo'), false)
+        await click('label:has(#client_yolo)')
+        assert.equal(await page.isVisible('#discard-settings'), true)
+        await page.evaluate(() => lab.fire('settings', lab.state))
+        assert.equal(await page.isChecked('#client_yolo'), true)
+        assert.equal(await page.evaluate(() => lab.state.prefs.client_yolo), false)
+        await action('discard')
+        assert.equal(await page.isChecked('#client_yolo'), false)
+        for (const enabled of [true, false]) {
+          await click('label:has(#client_yolo)')
+          await click('.save-bar .primary')
+          await page.waitForFunction((v) => lab.state.prefs.client_yolo === v, enabled)
+          await page.waitForSelector('#discard-settings', { state: 'hidden' })
+          assert.equal(await page.isChecked('#client_yolo'), enabled)
+        }
+        await page.locator('#client-access').screenshot({
+          path: join(out, name + '-client-approvals.png'), animations: 'disabled',
+        })
         await click('label:has(#client-desktop)')
         await click('label:has(#client-research)')
         assert.equal(await page.isVisible('#discard-settings'), false)
@@ -982,8 +1173,34 @@ const run = async (engine) => {
         await action('link')
         await page.waitForSelector('#pair')
         assert.equal(await page.isDisabled('#client-desktop'), true)
+        assert.equal(await page.isDisabled('#client_yolo'), true)
         assert.deepEqual((await calls('bridge')).at(-1).data.access, { desktop: false, research: true })
         await snap('bridge-access')
+        await click('#phone-toggle')
+        await page.waitForSelector('#phone-command')
+        await page.locator('#phone-panel').evaluate((panel) => panel.scrollIntoView({ block: 'center' }))
+        await snap('phone-setup')
+        await page.locator('#phone-panel').screenshot({
+          path: join(out, name + '-phone-panel.png'),
+          animations: 'disabled',
+        })
+        assert.match(await page.textContent('#phone-command'), /127\.0\.0\.1:17214/)
+        assert.equal(await page.textContent('#phone-code'), '')
+        await click('#phone-reveal')
+        await page.waitForFunction(() => document.querySelector('#phone-code').textContent === 'ABCD EF12 3456')
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+        assert.equal(await page.textContent('#phone-code'), '')
+        await page.evaluate(() => window.lab.disconnectPhone())
+        await page.waitForSelector('#phone-cleanup')
+        assert.match(await page.textContent('#phone-cleanup'), /Ctrl\+C/)
+        await click('#phone-dismiss')
+        assert(await page.isHidden('#phone-cleanup'))
+        await click('#phone-toggle')
+        await page.waitForSelector('#phone-setup')
+        await click('#phone-toggle')
+        await page.waitForSelector('#phone-setup', { state: 'hidden' })
+        await page.waitForSelector('#phone-cleanup')
+        await click('#phone-dismiss')
         await action('config')
         await page.waitForSelector('#config-text')
         for (const format of ['desktop', 'editor', 'toml', 'command']) {
@@ -1005,6 +1222,7 @@ const run = async (engine) => {
         await action('link')
         await page.waitForSelector('#pair', { state: 'hidden' })
         assert.equal(await page.inputValue('#pair'), '')
+        assert.equal(await page.isDisabled('#client_yolo'), false)
         await click('[data-panel=planner]')
         const saveCount = (await calls('prefs')).length
         await page.selectOption('#planner', 'anthropic')
@@ -1014,6 +1232,11 @@ const run = async (engine) => {
         assert.equal((await calls('prefs')).length, saveCount)
         assert.equal(await page.inputValue('#vessel'), 'claude')
         await page.selectOption('#planner', 'local')
+        await click('[data-preset=cliproxy]')
+        assert.equal(await page.inputValue('#local_url'), 'http://127.0.0.1:8317/v1')
+        assert.equal(await page.inputValue('#local_protocol'), 'chat')
+        assert.equal((await calls('prefs')).length, saveCount)
+        await snap('cli-proxy')
         await click('[data-preset=studio]')
         assert.equal(await page.inputValue('#local_url'), 'http://127.0.0.1:1234/v1')
         await click('[data-preset=ollama]')
@@ -1149,6 +1372,25 @@ const run = async (engine) => {
         await click('[data-key="google"]')
         await snap('credential')
         await click('#cancel-key')
+        await page.waitForSelector('#credential', { state: 'detached' })
+        await click('[data-key="local"]')
+        assert.equal(await page.inputValue('#credential input'), '')
+        await snap('local-key')
+        await page.fill('#credential input', 'cancel-fixture')
+        await click('#cancel-key')
+        await page.waitForSelector('#credential', { state: 'detached' })
+        assert.equal((await calls('local_key')).length, 0)
+        await click('[data-key="local"]')
+        assert.equal(await page.inputValue('#credential input'), '')
+        await click('#credential button.primary')
+        await page.waitForFunction(() => document.querySelector('#key-local').textContent.includes('Tested this session'))
+        assert.equal((await calls('local_key')).at(-1).data.value, '')
+        await click('[data-key="local"]')
+        assert.equal(await page.inputValue('#credential input'), '')
+        await click('#remove-key')
+        await page.waitForFunction(() => document.querySelector('#key-local').textContent === 'No key')
+        assert.equal((await calls('local_key')).at(-1).data.action, 'forget')
+        checks.push(name + ' local key dialog, cancellation, session test and removal')
         await tab('research')
         await page.fill('#query', 'Collect two samples')
         await page.fill('#columns', 'title, summary')
@@ -1393,6 +1635,8 @@ const run = async (engine) => {
         }
         checks.push(name + ' console switching, replay, export, studio, memory, workspace, secure text')
       } else if (surface === 'widget') {
+        assert.equal(await page.locator('[role="combobox"]').count(), 0)
+        assert.equal(await page.locator('.choice-menu').count(), 0)
         const size = (width, height) => page.setViewportSize({ width, height })
         const bar = async () => {
           await size(424, 52)
@@ -1474,29 +1718,56 @@ const run = async (engine) => {
         assert(await page.isHidden('.mini-status'))
         await size(316,368)
         await snap('widget-conversation-narrow')
-        await action('codex-model')
-        await snap('widget-codex-model')
-        await page.selectOption('#codex-chat-choice','astra_fast')
+        await action('pick-model')
+        await snap('widget-model-picker')
+        await page.selectOption('#model-chat-choice','astra_fast')
         await click('#dialog [value=apply]')
         await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('Astra'))
-        await action('codex-model')
-        await click('#codex-chat-list')
-        await page.selectOption('#codex-chat-choice','model:local/first')
+        await action('pick-model')
+        await click('#model-chat-list')
+        await page.selectOption('#model-chat-choice','model:local/first')
         await click('#dialog [value=apply]')
         await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('local/first'))
-        await action('codex-model')
-        await page.selectOption('#codex-chat-choice','custom')
+        await action('pick-model')
+        await page.selectOption('#model-chat-choice','custom')
         await click('#dialog [value=cancel]')
         assert(await page.isHidden('#dialog'))
-        await action('codex-model')
-        await page.selectOption('#codex-chat-choice','custom')
-        await page.fill('#codex-chat-custom', 'fixture-model')
+        await action('pick-model')
+        await page.selectOption('#model-chat-choice','custom')
+        await page.fill('#model-chat-custom', 'fixture-model')
         await click('#dialog [value=apply]')
         await page.waitForFunction(() => document.querySelector('.chat-model').textContent.includes('fixture-model'))
-        await action('codex-model')
-        await page.selectOption('#codex-chat-choice','default')
+        await action('pick-model')
+        await page.selectOption('#model-chat-choice','default')
         await click('#dialog [value=apply]')
         await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('Codex CLI default'))
+        await page.evaluate(() => { lab.state.prefs.vessel = 'claude'; lab.state.prefs.claude_model = '' })
+        await page.evaluate(() => lab.fire('settings', lab.state))
+        await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('Claude CLI default'))
+        await action('pick-model')
+        await page.getByRole('dialog', { name: 'Claude model' }).waitFor()
+        await snap('widget-claude-model')
+        assert.equal(await page.locator('#model-chat-list').count(), 0)
+        await page.selectOption('#model-chat-choice','opus')
+        await click('#dialog [value=apply]')
+        await page.waitForFunction(()=>document.querySelector('.chat-model').textContent.includes('opus'))
+        assert.deepEqual((await calls('select_model')).at(-1).data.field, 'model')
+        await action('pick-model')
+        await page.selectOption('#model-chat-choice', 'haiku')
+        const priorSaves = (await calls('select_model')).length
+        await page.evaluate(() => {
+          lab.state.prefs.vessel = 'gemini'
+          lab.state.settings_id = 'switched-provider'
+          lab.fire('settings', lab.state)
+        })
+        await page.waitForFunction(() => document.querySelector('.chat-model').hidden)
+        await click('#dialog [value=apply]')
+        await page.getByText('Settings changed. Reopen the model picker.').waitFor()
+        assert.equal((await calls('select_model')).length, priorSaves)
+        await click('#dialog [value=cancel]')
+        await page.evaluate(() => { lab.state.prefs.vessel = 'codex' })
+        await page.evaluate(() => lab.fire('settings', lab.state))
+        await page.waitForFunction(() => !document.querySelector('.chat-model').hidden)
         await action('new-chat')
         assert.equal(await page.inputValue('#goal'),'')
         assert.equal(await page.locator('.feed-msg').count(),0)
@@ -1967,6 +2238,27 @@ const run = async (engine) => {
         assert.equal(await page.innerText('.status'), 'Listening')
         assert.equal(await page.innerText('.live-service'), 'Gemini Live')
         await snap('widget-compact-voice')
+        await action('mute')
+        await pill()
+        const hold = page.locator('.hold-talk')
+        await hold.waitFor()
+        await snap('widget-hold-to-talk')
+        await hold.hover()
+        await page.mouse.down()
+        assert.equal(await page.innerText('.status'), 'Listening')
+        await page.mouse.move(1, 1)
+        await page.mouse.up()
+        assert.equal(await page.innerText('.status'), 'Muted')
+        await hold.focus()
+        await page.keyboard.down('Space')
+        assert.equal(await page.innerText('.status'), 'Listening')
+        await emit('widget_blur', {})
+        assert.equal(await page.innerText('.status'), 'Muted')
+        await page.keyboard.up('Space')
+        await action('mute')
+        await pill()
+        assert.equal(await page.innerText('.status'), 'Listening')
+        checks.push(name + ' timed local microphone test and hold to talk release on blur')
         await emit('research_start', {req_id:'lookup'})
         await pill()
         assert(await page.isVisible('.live-fire'))
@@ -2018,6 +2310,23 @@ const run = async (engine) => {
         ])
         assert(await page.isHidden('[data-action=stop]'))
         checks.push(name + ' voice streaming, interruption, stale sessions, receipts and capture release')
+        await page.evaluate(() => {
+          lab.state.prefs.voice = 'fish_realtime'
+          lab.state.prefs.start_muted = true
+          lab.fire('settings', lab.state)
+          lab.pauseSwitch = true
+        })
+        await emit('voice_toggle', {})
+        await page.waitForFunction(() => lab.calls.filter((c) => c.op === 'voice_open').length === 2)
+        const id = (await calls('voice_open')).at(-1).data.id
+        await emit('fish_voice_restart', { id, voice: 'b'.repeat(32), reqId: 'switch' })
+        await page.waitForFunction(() => !!lab.finishSwitch)
+        await emit('halt', {})
+        await page.evaluate(() => lab.finishSwitch())
+        await page.waitForFunction(() => lab.calls.some((c) => c.op === 'ack' && c.data.reqId === 'switch'))
+        assert.equal((await calls('ack')).at(-1).data.acked, false)
+        assert.equal((await calls('voice_open')).length, 2)
+        checks.push(name + ' stop during a Fish voice change prevents reopening the mic')
       } else if (surface === 'confirm') {
         assert(await page.locator('[data-action=cancel]').evaluate((el) => el === document.activeElement))
         assert.equal(
@@ -2051,7 +2360,17 @@ const run = async (engine) => {
         await snap('confirm-long')
         await page.keyboard.press('Escape')
         assert.equal((await calls('review')).at(-1).data.allow, false)
-        checks.push(name + ' confirm trusted input, cancel and nonce')
+        await page.evaluate(() => lab.fire('review', { ...lab.card, nonce: 'keyboard' }))
+        assert(await page.locator('[data-action=cancel]').evaluate((el) => el === document.activeElement))
+        await page.keyboard.press(name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab')
+        const approve = page.locator('[data-action=approve]')
+        assert(await approve.evaluate((el) => el === document.activeElement))
+        assert.match(await approve.getAttribute('title'), /choose Resume/)
+        assert.equal(await approve.getAttribute('aria-description'), await approve.getAttribute('title'))
+        assert.equal((await calls('review')).length, 2)
+        await page.keyboard.press('Space')
+        assert.deepEqual((await calls('review')).at(-1).data, { nonce: 'keyboard', allow: true })
+        checks.push(name + ' confirm trusted pointer and keyboard input, cancel and nonce')
       } else {
         await page.evaluate(() => lab.fire('focus_target', lab.step))
         await snap('reticle')
@@ -2065,6 +2384,283 @@ const run = async (engine) => {
       }
       await page.close()
     }
+    const auditWaylandSelects = async (theme) => {
+      const tabKey = name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'
+      const mount = async (surface, width, height) => {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
+        page.setDefaultTimeout(6500)
+        page.on('pageerror', (e) => faults.push([name, 'wayland-' + surface, 'script', e.message, e.stack]))
+        page.on('console', (m) => {
+          if (m.type() === 'error') faults.push([name, 'wayland-' + surface, 'console', m.text().slice(0, 260)])
+        })
+        await page.route('**/*', (route) => {
+          const u = route.request().url()
+          if (!u.startsWith(local)) return route.abort()
+          const file = new URL(u).pathname.slice(1)
+          if (!/^[a-zA-Z0-9.-]+$/.test(file)) return route.abort()
+          return route.fulfill({
+            path: resolve('dist', file),
+            contentType: {
+              '.js': 'text/javascript',
+              '.html': 'text/html',
+              '.css': 'text/css',
+              '.woff2': 'font/woff2',
+              '.svg': 'image/svg+xml',
+            }[extname(file)],
+          })
+        })
+        await page.addInitScript(() => {
+          const counts = { document: 0, window: 0 }
+          const origAdd = EventTarget.prototype.addEventListener
+          const origRemove = EventTarget.prototype.removeEventListener
+          const track = (target, delta) => {
+            if (target === document) counts.document += delta
+            else if (target === window) counts.window += delta
+          }
+          EventTarget.prototype.addEventListener = function (type, listener, options) {
+            track(this, 1)
+            return origAdd.call(this, type, listener, options)
+          }
+          EventTarget.prototype.removeEventListener = function (type, listener, options) {
+            track(this, -1)
+            return origRemove.call(this, type, listener, options)
+          }
+          window.__listenerCounts = () => ({ ...counts })
+        })
+        await page.addInitScript({ path: axeSource })
+        await page.addInitScript(fixtures, { theme, wayland: true })
+        await page.goto(local + 'index.html?surface=' + surface)
+        await page.waitForSelector('body[data-ready]', { state: 'attached' })
+        const snapWayland = async (label) => {
+          await page.evaluate(async () => {
+            await document.fonts.ready
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          })
+          const accessibility = await page.evaluate(async () => {
+            const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
+            const { violations, incomplete } = await window.axe.run(document, {
+              runOnly: { type: 'tag', values: tags },
+              resultTypes: ['violations', 'incomplete'],
+            })
+            return {
+              version: window.axe.version,
+              issues: violations.map((r) => ({ rule: r.id, selectors: r.nodes.map((n) => n.target[0]) })),
+              manual: incomplete.map((r) => r.id).sort(),
+            }
+          })
+          if (measureContrast) {
+            const sample = await sampleContrast(page)
+            contrastRows.push({ name, surface: 'wayland-' + surface, label, ...sample })
+            if (sample.issues.length) faults.push([name, label, 'contrast', sample.issues.slice(0, 5)])
+          }
+          results.push({ name, surface: 'wayland-' + surface, label, controls: 0, accessibility })
+          if (accessibility.issues.length) faults.push(results.at(-1))
+          await page.screenshot({
+            path: join(out, name + '-' + label + '.png'),
+            omitBackground: true,
+            animations: 'disabled',
+          })
+        }
+        return { page, snapWayland }
+      }
+
+      if (!process.env.AUDIT_SURFACE || process.env.AUDIT_SURFACE === 'widget') {
+        const { page, snapWayland } = await mount('widget', 472, 130)
+        try {
+          await page.locator('[data-action="keep-drive"]').click()
+          await page.setViewportSize({ width: 424, height: 52 })
+          await page.waitForSelector('.instrument.bar:not(.first-use)')
+          await page.locator('[data-action="controls"]').click()
+          await page.setViewportSize({ width: 472, height: 232 })
+          await page.waitForSelector('.instrument.options')
+
+          // Strictly scoped: only #widget-planner and #widget-voice are enhanced.
+          assert.equal(await page.locator('[role="combobox"]').count(), 2)
+          assert.equal(await page.locator('#chat-picker').evaluate((el) => el.hidden), false)
+          const plannerCombo = page.locator('#widget-planner-combobox')
+          const voiceCombo = page.locator('#widget-voice-combobox')
+          const plannerList = page.locator('#widget-planner-listbox')
+          assert.equal(await plannerCombo.getAttribute('aria-haspopup'), 'listbox')
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await plannerCombo.getAttribute('aria-controls'), 'widget-planner-listbox')
+          assert.equal(await plannerCombo.getAttribute('aria-activedescendant'), null)
+          assert.match(await plannerCombo.ariaSnapshot(), /combobox "Execution model": Codex/)
+
+          const baseline = await page.evaluate(() => window.__listenerCounts())
+          await plannerCombo.click()
+          await page.waitForFunction(() =>
+            lab.calls.some((c) => c.op === 'resize_widget' && c.data.view === 'controls' && c.data.height > 232),
+          )
+          const grownHeight = await page.evaluate(
+            () => lab.calls.filter((c) => c.op === 'resize_widget').at(-1).data.height,
+          )
+          assert(grownHeight > 232 && grownHeight <= 520)
+          await page.setViewportSize({ width: 472, height: grownHeight })
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'true')
+          assert.equal(await plannerList.isVisible(), true)
+          assert.match(await plannerCombo.ariaSnapshot(), /combobox "Execution model" \[expanded\]/)
+          assert.match(await plannerList.ariaSnapshot(), /listbox "Execution model"/)
+          assert.match(await plannerList.ariaSnapshot(), /option "Codex · ChatGPT" \[selected\]/)
+
+          // Verify strictly downward placement inside viewport.
+          const geom = await page.evaluate(() => {
+            const t = document.querySelector('#widget-planner-combobox').getBoundingClientRect()
+            const m = document.querySelector('#widget-planner-listbox').getBoundingClientRect()
+            return {
+              triggerBottom: t.bottom,
+              menuTop: m.top,
+              menuBottom: m.bottom,
+              menuLeft: m.left,
+              menuRight: m.right,
+              direction: document.querySelector('#widget-planner-listbox').dataset.direction,
+              vw: window.innerWidth,
+              vh: window.innerHeight,
+            }
+          })
+          assert.equal(geom.direction, 'down')
+          assert(geom.menuTop >= geom.triggerBottom)
+          assert(geom.menuBottom <= geom.vh + 1)
+          assert(geom.menuLeft >= 0 && geom.menuRight <= geom.vw + 1)
+
+          await snapWayland('wayland-widget-' + theme)
+
+          // Keyboard nav: ArrowDown, End, Home, typeahead 'c', Escape keeps controls open & focus on trigger.
+          const initialDesc = await plannerCombo.getAttribute('aria-activedescendant')
+          assert(initialDesc && initialDesc.startsWith('widget-planner-listbox-opt-'))
+          await page.keyboard.press('ArrowDown')
+          const nextDesc = await plannerCombo.getAttribute('aria-activedescendant')
+          assert.notEqual(nextDesc, initialDesc)
+          await page.keyboard.press('End')
+          const endDesc = await plannerCombo.getAttribute('aria-activedescendant')
+          await page.keyboard.press('Home')
+          const homeDesc = await plannerCombo.getAttribute('aria-activedescendant')
+          assert.notEqual(endDesc, homeDesc)
+          await page.keyboard.press('Escape')
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await plannerCombo.getAttribute('aria-activedescendant'), null)
+          assert.equal(await page.evaluate(() => document.activeElement?.id), 'widget-planner-combobox')
+          assert.equal(await page.locator('.instrument.options').isVisible(), true)
+          assert.equal(await page.inputValue('#widget-planner'), 'codex')
+          // All transient document/window listeners detached on close.
+          assert.deepEqual(await page.evaluate(() => window.__listenerCounts()), baseline)
+
+          // Second Escape while closed bubbles to app.js and closes controls view back to bar.
+          await page.keyboard.press('Escape')
+          await page.waitForSelector('.instrument.bar:not(.options)')
+
+          // Reopen controls, commit via Enter on planner and Space on voice, and verify Tab moves focus cleanly.
+          await page.locator('[data-action="controls"]').click()
+          await page.setViewportSize({ width: 472, height: 232 })
+          await plannerCombo.focus()
+          await page.keyboard.press('Enter')
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'true')
+          await page.keyboard.press('ArrowDown')
+          await page.keyboard.press('Enter')
+          await page.waitForFunction(() => lab.state.prefs.vessel === 'claude')
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await page.evaluate(() => document.activeElement?.id), 'widget-planner-combobox')
+          assert.match(await plannerCombo.innerText(), /Claude/)
+
+          await voiceCombo.focus()
+          await page.keyboard.press('Space')
+          assert.equal(await voiceCombo.getAttribute('aria-expanded'), 'true')
+          await page.keyboard.press('End')
+          await page.keyboard.press('Space')
+          await page.waitForFunction(() => lab.state.prefs.voice === 'text')
+          assert.equal(await voiceCombo.getAttribute('aria-expanded'), 'false')
+          assert.match(await voiceCombo.innerText(), /Text only/)
+
+          // Tab from an open combobox closes it without trapping focus or changing value.
+          await plannerCombo.focus()
+          await page.keyboard.press('ArrowDown')
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'true')
+          await page.keyboard.press(tabKey)
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await page.evaluate(() => document.activeElement?.id), 'widget-voice-combobox')
+          assert.equal(await page.inputValue('#widget-planner'), 'claude')
+
+          // Clicking outside an open menu closes it without blocking the target button.
+          await plannerCombo.click()
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'true')
+          await page.locator('[data-mode="yolo"]').click()
+          await page.waitForFunction(() => lab.state.mode === 'yolo')
+          assert.equal(await plannerCombo.getAttribute('aria-expanded'), 'false')
+          assert.deepEqual(await page.evaluate(() => window.__listenerCounts()), baseline)
+        } finally {
+          await page.close()
+        }
+      }
+
+      if (!process.env.AUDIT_SURFACE || process.env.AUDIT_SURFACE === 'console') {
+        const { page, snapWayland } = await mount('console', 1220, 806)
+        try {
+          // Strictly scoped: only #vessel is enhanced on console.
+          assert.equal(await page.locator('[role="combobox"]').count(), 1)
+          assert.equal(await page.locator('#chat-picker').evaluate((el) => el.hidden), false)
+          const vesselCombo = page.locator('#vessel-combobox')
+          const vesselList = page.locator('#vessel-listbox')
+          assert.equal(await vesselCombo.getAttribute('aria-haspopup'), 'listbox')
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await vesselCombo.getAttribute('aria-controls'), 'vessel-listbox')
+          assert.match(await vesselCombo.ariaSnapshot(), /combobox "Active execution model": Codex/)
+
+          const baseline = await page.evaluate(() => window.__listenerCounts())
+          await vesselCombo.click()
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'true')
+          assert.equal(await vesselList.isVisible(), true)
+          assert.match(await vesselCombo.ariaSnapshot(), /combobox "Active execution model" \[expanded\]/)
+          assert.match(await vesselList.ariaSnapshot(), /listbox "Active execution model"/)
+
+          const geom = await page.evaluate(() => {
+            const t = document.querySelector('#vessel-combobox').getBoundingClientRect()
+            const m = document.querySelector('#vessel-listbox').getBoundingClientRect()
+            return {
+              triggerBottom: t.bottom,
+              menuTop: m.top,
+              menuBottom: m.bottom,
+              direction: document.querySelector('#vessel-listbox').dataset.direction,
+              vh: window.innerHeight,
+            }
+          })
+          assert.equal(geom.direction, 'down')
+          assert(geom.menuTop >= geom.triggerBottom)
+          assert(geom.menuBottom <= geom.vh + 1)
+
+          await snapWayland('wayland-console-' + theme)
+
+          // Keyboard commit + Escape + Tab + outside click non-interference.
+          await page.keyboard.press('ArrowDown')
+          await page.keyboard.press('Enter')
+          await page.waitForFunction(() => lab.state.prefs.vessel === 'claude')
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await page.evaluate(() => document.activeElement?.id), 'vessel-combobox')
+          assert.match(await vesselCombo.innerText(), /Claude/)
+          assert.deepEqual(await page.evaluate(() => window.__listenerCounts()), baseline)
+
+          await page.keyboard.press('ArrowDown')
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'true')
+          await page.keyboard.press(tabKey)
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await page.evaluate(() => document.activeElement?.className.includes('reflex-link')), true)
+
+          // Outside click onto Research tab closes listbox and navigates in one click; #research-mode stays native.
+          await vesselCombo.click()
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'true')
+          await page.locator('nav [data-tab="research"]').click()
+          assert.equal(await vesselCombo.getAttribute('aria-expanded'), 'false')
+          assert.equal(await page.locator('#research-mode').isVisible(), true)
+          assert.equal(await page.locator('#research-mode').evaluate((el) => el.hidden), false)
+          await page.selectOption('#research-mode', 'scrape')
+          assert.equal(await page.inputValue('#research-mode'), 'scrape')
+          assert.deepEqual(await page.evaluate(() => window.__listenerCounts()), baseline)
+        } finally {
+          await page.close()
+        }
+      }
+      checks.push(name + ' wayland scoped comboboxes (' + theme + ')')
+    }
+    const waylandThemes = process.env.AUDIT_THEME ? [process.env.AUDIT_THEME] : ['light', 'dark']
+    for (const theme of waylandThemes) await auditWaylandSelects(theme)
   } finally {
     await browser.close()
   }

@@ -2,10 +2,10 @@
 
 Dados lidos em 20/12/2026 nos repositórios (README e código; detalhe e fonte de cada fato em
 COMPARACAO.md). Nota = raio-x deste kit no mesmo dia (mede se dá para CONFERIR, não se é seguro).
-Nada aqui foi instalado ou rodado: só lido.
+O Hover foi relido em 22/12/2026 (versão 0.9.1). Só ele rodou, num teste curto no Windows (0.8.10).
 """
 
-DATA = "20/12/2026"
+DATA = "20/12/2026; Hover em 22/12/2026"
 
 PROJETOS = {
     "skydive": {
@@ -22,14 +22,14 @@ PROJETOS = {
     "hover": {
         "nome": "Hover", "repo": "github.com/inematds/hover (cópia de promptadvisers/hover)", "aberto": True,
         "licenca": "MIT",
-        "plataformas": {"mac": "sim (macOS 14+)", "windows": "experimental, nunca rodou num desktop real",
-                        "linux": "não clica (só abre o app)"},
+        "plataformas": {"mac": "sim (macOS 14+)", "windows": "experimental: no nosso teste conversou, abriu um app e pediu aprovação",
+                        "linux": "preview só no Hyprland, precisa ligar"},
         "assinatura": ["codex", "claude"], "api": ["openai", "anthropic", "gemini", "openrouter"], "local": True,
-        "voz_duplex": True, "voz_local": False, "instalador_assinado": False,
+        "voz_duplex": True, "voz_local": False, "instalador_assinado": ("mac",),
         "memoria_fluxos": True, "mcp": True, "pesquisa": True, "imagem": True, "sem_print": True, "nota": 8,
         "custo": "app grátis; IA pela sua assinatura, por API ou local; voz e Decision 2 por API",
         "forte": "o mais completo além do clique: decisão rápida, voz duplex, fluxos, pesquisa, imagem, MCP",
-        "fraco": "só funciona de verdade no Mac, sem instalador pronto, sem voz local",
+        "fraco": "só foi conferido de verdade no Mac; instalador do Windows sem assinatura; sem voz local",
     },
     "freefall": {
         "nome": "FreeFall", "repo": "github.com/walidboulanouar/freefall", "aberto": True, "licenca": "MIT",
@@ -49,7 +49,7 @@ PROJETOS = {
         "voz_duplex": False, "voz_local": True, "instalador_assinado": True,
         "memoria_fluxos": True, "mcp": False, "pesquisa": False, "imagem": False, "sem_print": False, "nota": 9,
         "custo": "app grátis; IA pelo Codex, por API ou o modelo local que já vem",
-        "forte": "único com instalador assinado; roda nos 3 sistemas; voz e visão locais",
+        "forte": "instalador assinado; roda nos 3 sistemas; voz e visão locais",
         "fraco": "sem MCP e sem Claude Code; mexer o mouse não pausa",
     },
     "open-skydive-anil": {
@@ -122,7 +122,8 @@ def comparar(sistema="mac", assinatura=None, quero=(), sem_api=False):
         if sem_api and not (p["local"] or p["assinatura"]):
             faltam.append("só funciona com API")
         for q in quero:
-            if not p[q]:
+            tem = p[q]  # True, False ou a lista de sistemas em que vale
+            if not (sistema in tem if isinstance(tem, tuple) else tem):
                 faltam.append(f"sem {REQUISITOS[q]}")
         saida.append({"chave": chave, "nome": p["nome"], "atende": not faltam, "faltam": faltam,
                       "nota": p["nota"], "forte": p["forte"], "fraco": p["fraco"], "custo": p["custo"]})

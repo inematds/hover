@@ -24,6 +24,7 @@ use tokio::sync::{oneshot, Notify};
 use uuid::Uuid;
 
 mod agent;
+mod chrome;
 mod codex_thread;
 mod discovery;
 pub(crate) use discovery::deep_research_topic;
@@ -70,7 +71,7 @@ pub(crate) fn stop_request(goal: &str) -> bool {
 pub(crate) fn memory_command(goal: &str) -> Option<(bool, &str)> {
     static RECALL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(concat!(
-            r"(?i)^(?:recall|what did i (?:tell|say to) you about|what do you (?:remember|know) about|",
+            r"(?i)^(?:recall|what did i (?:tell|say to|ask) you(?: to remember)? about|what do you (?:remember|know) about|",
             r"do you remember(?: what i (?:said|told you) about)?|remind me (?:what i said )?about)\s+(?P<q>.+)$"
         ))
         .unwrap()
@@ -280,6 +281,7 @@ struct Pending {
 }
 #[derive(Clone, Copy)]
 enum DirectTool<'a> {
+    PhoneButton,
     Image {
         ratio: &'a str,
         size: &'a str,
@@ -293,6 +295,12 @@ enum DirectTool<'a> {
         display: u32,
     },
 }
+// Phone requests can name one button. They never enter the model planner.
+enum DesktopPlan<'a> {
+    Steps(&'a [Step]),
+    PhoneButton(&'a Step),
+}
+
 struct Run<'a> {
     id: String,
     ticket: u64,
@@ -483,6 +491,23 @@ pub fn direct_gesture(goal: &str) -> bool {
         || (q.starts_with("mark ") && (q.ends_with(" read") || q.ends_with(" unread")))
 }
 
+/// A single named button has no planning ambiguity. Keep the exact label
+/// and button role bound through both target selection and dispatch.
+fn named_button(goal: &str) -> Option<Step> {
+    use std::sync::LazyLock;
+    static REQUEST: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"(?i)^(?:(?:can|could|would|will) you |please )*(?:select|hit|push|press|click|tap) (?:the )?([\p{L}\p{N}][\p{L}\p{N} +_-]{0,79}) button(?: please)?[.?!]?$").unwrap()
+    });
+    static COMPOUND: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"(?i)\b(?:if|and|then|or|not|never|no|unless|without|before|after|when|until|only|except|twice|instead|while|once|but|whether|why|how|first|second|last|next|previous|left|right|top|bottom|big|small|red|green|blue)\b").unwrap()
+    });
+    let label = REQUEST.captures(goal.trim())?.get(1)?.as_str().trim();
+    (!COMPOUND.is_match(label)).then(|| Step {
+        click: Some(ClickBinding::NamedButton),
+        ..Step::new(format!("Click {label}"))
+    })
+}
+
 /// Explicit lists of clicks already provide their own ordering. Keeping each
 /// instruction intact prevents a planner from merging, omitting or adding one.
 pub fn click_sequence(goal: &str) -> Option<Vec<Step>> {
@@ -544,6 +569,9 @@ fn screen_question(goal: &str) -> bool {
         "can you see ",
         "can you read ",
         "can you summarize ",
+        "does this page ",
+        "does this window ",
+        "is this page ",
     ]
     .iter()
     .any(|prefix| q.starts_with(prefix));
@@ -616,6 +644,7 @@ fn small_talk(text: &str) -> bool {
         regex::Regex::new(concat!(
             r"^(?:(?:hi|hey|hello|yo|howdy)(?: there| hover)?[,! ]*)?",
             r"(?:good (?:morning|afternoon|evening|night)|how are you(?: doing)?(?: today)?|",
+            r"how(?:'s|’s| is) your day(?: going)?|how was your day|",
             r"how(?:'s|’s| is) it going|what(?:'s|’s| is) up|thanks(?: a lot)?|",
             r"thank you(?: so much| very much)?)?(?: today| tonight| man| buddy| friend| there)?[.!? ]*$"
         ))
@@ -705,6 +734,9 @@ fn needs_initial_screen(goal: &str, planning: &PlanningContext) -> bool {
     }
     // A named destination at the start of a compound task supplies its
     // own source. Inspect it after the launch instead of reading another app.
+    if agent::first_app(goal).is_some() {
+        return false;
+    }
     let lead = command
         .split_once(" then ")
         .or_else(|| command.split_once(" and "))
@@ -746,11 +778,31 @@ fn looks_like_desktop_nav(goal: &str) -> bool {
     {
         return false;
     }
-    let q = q
-        .strip_prefix("please ")
-        .or_else(|| q.strip_prefix("can you "))
-        .or_else(|| q.strip_prefix("could you "))
-        .unwrap_or(&q);
+    if [
+        "would you mind clicking the button",
+        "do you mind clicking the button",
+    ]
+    .iter()
+    .any(|v| {
+        q.strip_prefix(v)
+            .is_some_and(|tail| tail.is_empty() || tail.starts_with([' ', '?', '.']))
+    }) {
+        return true;
+    }
+    let q = crate::utterance::lead(&q);
+    // Keep explicit desktop tasks out of the trailing-question-mark fallback.
+    // These still go through the planner, selector and safety gate.
+    static DESKTOP: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(concat!(
+            r"^(?:(?:create|make) (?:a )?(?:new )?(?:folder|file|document|note) (?:on|in|inside) (?:my |the )?(?:desktop|finder|notes|documents|downloads)\b|",
+            r"(?:rename|move|copy) (?:this|the selected|the highlighted) (?:file|folder|document)\b|",
+            r"(?:save|print) (?:this|the current|the open) (?:document|file|page)\b|",
+            r"(?:check|uncheck|toggle|select|choose) (?:the )?[\p{L}\p{N} _-]{1,60} (?:checkbox|menu item|tab|radio button)\b)"
+        )).unwrap()
+    });
+    if DESKTOP.is_match(q) || agent::first_app(goal).is_some() {
+        return true;
+    }
     [
         "go on ",
         "go to ",
@@ -766,6 +818,10 @@ fn looks_like_desktop_nav(goal: &str) -> bool {
         "open ",
         "launch ",
         "play ",
+        "select the button ",
+        "select the tab ",
+        "select the menu item ",
+        "select the checkbox ",
         "double-click ",
         "double click ",
         "type ",
@@ -1438,8 +1494,8 @@ impl Runtime {
             }
             _ => "",
         };
-        json!({"prefs":p,"executor":p.executor(),"settings_id":signature(&p),"keys":k.status(),"sources":k.sources(),"router_key":k.present("openrouter"),"mode":*self.mode.lock().unwrap(),"state":self.lock.state(),
-               "permissions":self.device.permissions(),"cost":self.store.today().unwrap_or_default(),"claude_token":k.present("claude"),"needs":needs})
+        json!({"prefs":p,"settings_recovery":p.recovery,"executor":p.executor(),"settings_id":signature(&p),"keys":k.status(),"sources":k.sources(),"router_key":k.present("openrouter"),"local_key_tested":k.tested_local_key(&p).is_some(),"mode":*self.mode.lock().unwrap(),"state":self.lock.state(),
+               "permissions":self.device.permissions(),"cost":self.store.today().unwrap_or_default(),"claude_token":k.present("claude"),"needs":needs,"appearance":crate::theme::appearance(p.theme)})
     }
     pub async fn interruptible<T>(
         &self,
@@ -1602,6 +1658,7 @@ impl Runtime {
             "Sensitive or untrusted text cannot be stored or searched"
         );
         let vec = if p.embedding && !q.is_empty() {
+            p.require_network()?;
             providers::embedding(&self.http, &k, q).await?
         } else {
             vec![]
@@ -1709,6 +1766,17 @@ impl Runtime {
         self.display_for_window(window.window.into(), window.pid)
             .await
     }
+    pub(crate) async fn phone_button(&self, id: String, label: String) -> Result<Value> {
+        self.run_inner(
+            id,
+            format!("Click {label}"),
+            Origin::Mcp,
+            Some(DirectTool::PhoneButton),
+            false,
+            None,
+        )
+        .await
+    }
     pub async fn run(&self, id: String, goal: String, origin: Origin) -> Result<Value> {
         self.run_inner(id, goal, origin, None, false, None).await
     }
@@ -1798,6 +1866,10 @@ impl Runtime {
             id.len() <= 100 && !id.is_empty() && goal.len() <= 4096 && !goal.trim().is_empty(),
             "Enter a short goal"
         );
+        // Classification can take seconds and runs before a desktop ticket
+        // exists. Observe both stop paths across that gap.
+        let mut stops = self.stop_events.subscribe();
+        let emergency = self.lock.emergencies();
         let said = goal.trim();
         let trace = Arc::new(crate::trace::Trace::default());
         // When no local rule recognizes the wording, ask the intent
@@ -1813,12 +1885,11 @@ impl Runtime {
         );
         // No local rule chose anything at all.
         let unmatched = first_look.route == "lane.model";
-        // A lane is a general bucket ("answer", "desktop work"), not a
-        // procedure. The classifier may still recognize a specific local
-        // procedure in such a request. An explicit "click X" goes straight
-        // through: it is latency-sensitive and needs no interpretation.
+        let chrome_tab = direct.is_none().then(|| chrome::named_tab(said)).flatten();
+        // Explicit desktop requests already have a route. A second intent
+        // guess can suppress the initial view or rewrite the task.
         let lane_bound =
-            first_look.route.starts_with("lane.") && first_look.route != "lane.desktop.click";
+            first_look.route.starts_with("lane.") && !first_look.route.starts_with("lane.desktop.");
         let understood = if direct.is_none() && origin != Origin::Mcp && lane_bound {
             let (keys, prefs) = (self.secrets(), self.preferences());
             let session = Session {
@@ -1833,11 +1904,21 @@ impl Runtime {
                     .unwrap_or_default(),
                 ..Default::default()
             };
-            crate::trace::scope(
+            let classify = crate::trace::scope(
                 trace.clone(),
                 Box::pin(self.brain.understand(&session, said, &context)),
-            )
-            .await
+            );
+            tokio::pin!(classify);
+            loop {
+                let changed = self.lock.notified();
+                ensure!(self.lock.emergencies() == emergency, "Stopped");
+                tokio::select! {
+                    biased;
+                    _ = stops.changed() => bail!("Stopped"),
+                    _ = changed => continue,
+                    answer = &mut classify => break answer,
+                }
+            }
         } else {
             None
         };
@@ -1885,6 +1966,7 @@ impl Runtime {
         } else if chat.is_some()
             && direct.is_none()
             && !workflow_control
+            && chrome_tab.is_none()
             && !post_tabs::unresolved_tab_follow_up(goal)
             && post_tabs::close_request(goal).is_none()
         {
@@ -1950,6 +2032,13 @@ impl Runtime {
             && post_tabs::unresolved_tab_follow_up(goal);
         let (ticket, mode, p) = {
             let mode = self.mode.lock().unwrap();
+            let prefs = self.preferences();
+            if matches!(direct, Some(DirectTool::PhoneButton)) {
+                ensure!(
+                    *mode == Mode::Drive && prefs.screen && !prefs.local_only,
+                    "Phone needs Safety mode and desktop access"
+                );
+            }
             let mut recent = self.recent.lock().unwrap();
             ensure!(!recent.contains(&id), "Duplicate request");
             let mut active = self.active.lock().unwrap();
@@ -1958,6 +2047,10 @@ impl Runtime {
                 .lock
                 .begin()
                 .context("Finish or stop your current task first")?;
+            if stops.has_changed().unwrap_or(true) || self.lock.emergencies() != emergency {
+                self.lock.finish(t);
+                bail!("Stopped");
+            }
             // These routes use the browser's open commands. Mouse motion
             // cannot interfere with their input, and each launch checks focus.
             if resume_grok || post_tabs.is_some() {
@@ -1968,7 +2061,7 @@ impl Runtime {
                 recent.pop_front();
             }
             *active = Some(t);
-            (t, *mode, self.preferences())
+            (t, *mode, prefs)
         };
         if origin != Origin::Mcp
             && !workflow_control
@@ -2027,6 +2120,7 @@ impl Runtime {
         if !workflow_control
             && direct.is_none()
             && post_tabs.is_none()
+            && chrome_tab.is_none()
             && close_tabs.is_none()
             && !unresolved_close
             && !x_search
@@ -2072,10 +2166,13 @@ impl Runtime {
             let desktop = x_search
                 || grok_prompt.is_some()
                 || post_tabs.is_some()
+                || chrome_tab.is_some()
                 || close_tabs.is_some()
                 || navigation.is_some()
                 || ordered.is_some()
                 || direct_gesture(goal)
+                || named_button(goal).is_some()
+                || looks_like_desktop_nav(goal)
                 || displays::read_target(goal).is_some()
                 || screen_question(goal);
             self.event(
@@ -2112,7 +2209,14 @@ impl Runtime {
                 if let Some(saved) = &selected_workflow {
                     job.log("workflow", &format!("Using saved workflow: {}", saved.name), "", None, None, None)?;
                 }
-                if let Some(question)=thread_prompt {
+                if let Some(DirectTool::PhoneButton) = direct {
+                    // A literal label never goes through a planner, browser or tool router.
+                    let step = Step { click: Some(ClickBinding::NamedButton), ..Step::new(goal) };
+                    job.via = "Paired phone".into();
+                    job.desktop(&ctx, DesktopPlan::PhoneButton(&step), None).await
+                }else if let Some(title)=chrome_tab {
+                    job.close_chrome_tab(&ctx,title).await
+                }else if let Some(question)=thread_prompt {
                     tokio::time::timeout(Duration::from_secs(135), job.codex_thread(&ctx,question))
                         .await.context("Codex timed out. Check the thread before retrying.")?
                 }else if let Some(DirectTool::Research{mode})=direct{
@@ -2553,7 +2657,55 @@ impl Run<'_> {
         );
         Ok(())
     }
-    async fn review(&self, card: Review) -> Result<()> {
+    // The approval belongs to the original target. Physical input can pause
+    // a run while the OS is focusing or scanning. Wait for explicit Resume
+    // and start those checks over, even if Resume arrived during the scan.
+    // Dispatch stays outside this loop: never repeat a possibly sent action.
+    async fn before_input(
+        &mut self,
+        window: &WindowInfo,
+        action: &Action,
+        approval_deadline: Option<Instant>,
+        verify: impl Fn(&Frame) -> Result<()>,
+    ) -> Result<Frame> {
+        let check = async {
+            let engine = self.engine;
+            loop {
+                self.ready().await?;
+                let sequence = engine.lock.sequence();
+                let dev = engine.device.clone();
+                let pinned = window.clone();
+                tokio::task::spawn_blocking(move || dev.focus(&pinned)).await??;
+                let visual = matches!(action.target.role.as_str(), "grid" | "ocr");
+                let latest = self
+                    .agent_observation(visual, Some((window.pid, window.id)))
+                    .await?;
+                ensure!(!guard::private_frame(&latest), "Protected window excluded");
+                verify(&latest)?;
+                let validation = platform::validate(&latest, action, &engine.lock, self.ticket);
+                if !engine.lock.live(self.ticket) || engine.lock.sequence() != sequence {
+                    continue;
+                }
+                validation?;
+                self.check_drive_mode()?;
+                return Ok(latest);
+            }
+        };
+        if let Some(deadline) = approval_deadline {
+            let frame = tokio::time::timeout_at(deadline.into(), check)
+                .await
+                .context("Approval expired. Repeat the task.")??;
+            ensure!(
+                Instant::now() < deadline,
+                "Approval expired. Repeat the task."
+            );
+            Ok(frame)
+        } else {
+            check.await
+        }
+    }
+    async fn review(&self, card: Review) -> Result<Instant> {
+        let deadline = Instant::now() + Duration::from_secs(REVIEW_TTL);
         let (tx, rx) = oneshot::channel();
         ensure!(
             self.engine.lock.reviewing(self.ticket),
@@ -2566,11 +2718,14 @@ impl Run<'_> {
             answer: tx,
         });
         self.engine.event("review", json!(card));
-        let approved = tokio::time::timeout(Duration::from_secs(REVIEW_TTL), rx)
+        let approved = tokio::time::timeout_at(deadline.into(), rx)
             .await
             .context("Approval timed out")??;
         ensure!(approved, "Action cancelled");
-        self.ready().await
+        tokio::time::timeout_at(deadline.into(), self.ready())
+            .await
+            .context("Approval expired. Repeat the task.")??;
+        Ok(deadline)
     }
     async fn process(
         &mut self,
@@ -2664,6 +2819,18 @@ impl Run<'_> {
                 };
                 if front.pid > 0 && browser_ok {
                     let frame = engine.observe(false).await?;
+                    ensure!(
+                        frame.window.pid == front.pid
+                            && (front.window == 0 || frame.window.id == u64::from(front.window))
+                            && (!matches!(
+                                shortcut,
+                                crate::controls::DirectShortcut::Key {
+                                    browser_only: true,
+                                    ..
+                                }
+                            ) || crate::navigation::is_browser(&frame.window.app)),
+                        "Front window changed before shortcut. No input sent."
+                    );
                     if !frame.restricted
                         && !guard::private_window(&frame.window)
                         && guard::injection_region(&frame).is_none()
@@ -2697,13 +2864,14 @@ impl Run<'_> {
                             ),
                         };
                         let action = Action { target, gesture };
-                        let verdict = guard::judge(
+                        let verdict = guard::judge_with(
                             &frame,
                             &step,
                             &agent::window_pick(choice),
                             self.mode,
                             self.origin,
                             false,
+                            c.p.client_yolo,
                         );
                         if matches!(verdict, Verdict::Allow)
                             && platform::validate(&frame, &action, &engine.lock, self.ticket)
@@ -2715,14 +2883,44 @@ impl Run<'_> {
                             let win = frame.window.clone();
                             let lock = engine.lock.clone();
                             let t = self.ticket;
-                            tokio::task::spawn_blocking(move || {
+                            let new_tab = matches!(&action.gesture, Gesture::Shortcut{key} if key == "new_tab");
+                            if new_tab {
+                                ensure!(
+                                    !guard::private_frame(&frame)
+                                        && !frame.source.contains("(partial)"),
+                                    "Couldn’t verify the browser window. No input sent."
+                                );
+                            }
+                            self.check_drive_mode()?;
+                            let confirmed = tokio::task::spawn_blocking(move || -> Result<bool> {
                                 dev.focus(&win)?;
-                                dev.dispatch(&win, &action, &lock, t)
+                                let snapshot = || {
+                                    if !lock.live(t) {
+                                        return None;
+                                    }
+                                    post_tabs::tab_snapshot(dev.as_ref(), &win).ok()
+                                };
+                                let before = (new_tab && dev.supports().tab_batches)
+                                    .then(snapshot)
+                                    .flatten();
+                                dev.dispatch(&win, &action, &lock, t)?;
+                                Ok(new_tab
+                                    && before
+                                        .is_some_and(|ids| post_tabs::one_new_tab(&ids, snapshot)))
                             })
                             .await??;
+                            if !confirmed {
+                                let msg = if new_tab {
+                                    "Sent the new-tab shortcut once. I couldn’t confirm exactly one new tab in the original window. Check the tab bar before trying again."
+                                } else {
+                                    "Sent the shortcut once. Check the active window to confirm the result."
+                                };
+                                self.log("unverified", msg, "Direct procedure", None, None, None)?;
+                                return Ok(json!({"answer":msg,"message":msg,"verified":false}));
+                            }
                             let msg = format!("{done} in {}.", frame.window.app);
                             self.log("verified", &msg, "Direct procedure", None, None, None)?;
-                            return Ok(json!({"answer":msg,"message":msg}));
+                            return Ok(json!({"answer":msg,"message":msg,"verified":true}));
                         }
                     }
                 }
@@ -2849,6 +3047,7 @@ impl Run<'_> {
             let receipt = self.launch(c, nav, None, 0., true).await?.value;
             return Ok(receipt);
         }
+        let bound_button = named_button(goal);
         let read_initial_view = ordered.is_none()
             && self.origin != Origin::Mcp
             && self.mode != Mode::Background
@@ -2881,7 +3080,7 @@ impl Run<'_> {
         } else {
             None
         };
-        let (lane, needs) = if ordered.is_some() {
+        let (lane, needs) = if ordered.is_some() || bound_button.is_some() {
             (Lane::DesktopReflex, false)
         } else if let Some(frame) = initial_view.as_ref() {
             engine
@@ -2928,14 +3127,15 @@ impl Run<'_> {
                 let steps = if let Some(steps) = ordered {
                     steps
                 } else {
-                    vec![Step::new(goal)]
+                    vec![bound_button.unwrap_or_else(|| Step::new(goal))]
                 };
                 ensure!(
                     !steps.is_empty() && steps.len() <= 10,
                     "Incomplete or oversized plan"
                 );
                 engine.event("plan",json!({"req_id":self.id,"steps":steps.iter().map(|s|c.k.redactor.display(&s.goal)).collect::<Vec<_>>()}));
-                self.desktop(c, &steps, initial_view).await
+                self.desktop(c, DesktopPlan::Steps(&steps), initial_view)
+                    .await
             }
             Lane::DirectToolWorkspace => {
                 let lower = goal.to_lowercase();
@@ -3042,9 +3242,13 @@ impl Run<'_> {
     async fn desktop(
         &mut self,
         c: &Session<'_>,
-        steps: &[Step],
+        plan: DesktopPlan<'_>,
         mut cached: Option<Frame>,
     ) -> Result<Value> {
+        let steps = match plan {
+            DesktopPlan::Steps(steps) => steps,
+            DesktopPlan::PhoneButton(step) => std::slice::from_ref(step),
+        };
         let engine = self.engine;
         let mut previous: Option<String> = None;
         let mut verified_steps = 0;
@@ -3071,6 +3275,7 @@ impl Run<'_> {
                 };
                 self.tick = Some(Instant::now());
                 let original = f.identity();
+                let content = f.content_identity();
                 ensure!(
                     !f.restricted && !guard::private_window(&f.window),
                     "Protected window excluded"
@@ -3101,15 +3306,38 @@ impl Run<'_> {
                 };
                 self.ready().await?;
                 let mut now = Instant::now();
-                let mut pick = engine
-                    .brain
-                    .choose(c, &f, s, previous.as_deref(), false)
-                    .await?;
+                let mut pick = if matches!(plan, DesktopPlan::PhoneButton(_)) {
+                    let targets = s.click_candidates(&f)?;
+                    let [target] = targets.as_slice() else {
+                        bail!("Expected one visible button")
+                    };
+                    let mut pick = agent::window_pick(&target.id);
+                    pick.model = "Local button match".into();
+                    pick
+                } else {
+                    engine
+                        .brain
+                        .choose(c, &f, s, previous.as_deref(), false)
+                        .await?
+                };
                 f.clocks.decision = elapsed(now);
                 now = Instant::now();
-                let mut verdict =
-                    guard::judge(&f, s, &pick, self.mode, self.origin, previous.is_some());
+                let mut verdict = guard::judge_with(
+                    &f,
+                    s,
+                    &pick,
+                    self.mode,
+                    self.origin,
+                    previous.is_some(),
+                    c.p.client_yolo,
+                );
                 f.clocks.safety += elapsed(now);
+                if matches!(plan, DesktopPlan::PhoneButton(_)) {
+                    let Verdict::Confirm(reason) = &mut verdict else {
+                        bail!("Phone requests require local review")
+                    };
+                    *reason = format!("Paired phone · {reason}");
+                }
                 if verdict == Verdict::Escalate {
                     ensure!(
                         pick.model != "planner" && pick.model != decision::FALLBACK_MODEL,
@@ -3135,8 +3363,15 @@ impl Run<'_> {
                     pick = second;
                     f.clocks.decision += elapsed(now);
                     now = Instant::now();
-                    verdict =
-                        guard::judge(&f, s, &pick, self.mode, self.origin, previous.is_some());
+                    verdict = guard::judge_with(
+                        &f,
+                        s,
+                        &pick,
+                        self.mode,
+                        self.origin,
+                        previous.is_some(),
+                        c.p.client_yolo,
+                    );
                     f.clocks.safety += elapsed(now);
                 }
                 if !c.p.pixels {
@@ -3200,7 +3435,7 @@ impl Run<'_> {
                     );
                 }
                 engine.device.require_control()?;
-                if let Verdict::Confirm(reason) = &verdict {
+                let deadline = if let Verdict::Confirm(reason) = &verdict {
                     let card = Review {
                         nonce: Uuid::new_v4().to_string(),
                         req_id: self.id.clone(),
@@ -3224,31 +3459,38 @@ impl Run<'_> {
                     };
                     self.log("review", &title, reason, Some(&f), Some(&pick), Some(rect))?;
                     let opened = Instant::now();
-                    self.review(card).await?;
+                    let deadline = self.review(card).await?;
                     if let Some(t) = self.tick.as_mut() {
                         *t += opened.elapsed();
                     }
-                }
-                self.ready().await?;
+                    Some(deadline)
+                } else {
+                    None
+                };
                 let started = Instant::now();
-                let dev = engine.device.clone();
-                let window = raw.clone();
-                tokio::task::spawn_blocking(move || dev.focus(&window)).await??;
-                let latest = engine
-                    .observe(matches!(action.target.role.as_str(), "grid" | "ocr"))
+                let latest = self
+                    .before_input(&raw, &action, deadline, |latest| {
+                        ensure!(
+                            (original == latest.identity()
+                                || (verdict == Verdict::Allow
+                                    && matches!(action.gesture, Gesture::Click)
+                                    && action.target.is_button_or_link()
+                                    && !f.source.contains("(partial)")
+                                    && !latest.source.contains("(partial)")
+                                    && !guard::private_frame(latest)
+                                    && content == latest.content_identity()))
+                                && guard::injection_region(latest).is_none(),
+                            "Screen changed. Discarded the action."
+                        );
+                        if matches!(action.target.role.as_str(), "grid" | "ocr") {
+                            ensure!(
+                                f.matches_visual(latest),
+                                "Visual target changed. Repeat the task."
+                            );
+                        }
+                        Ok(())
+                    })
                     .await?;
-                ensure!(
-                    original == latest.identity() && guard::injection_region(&latest).is_none(),
-                    "Screen changed. Discarded the action."
-                );
-                if matches!(action.target.role.as_str(), "grid" | "ocr") {
-                    ensure!(
-                        f.matches_visual(&latest),
-                        "Visual target changed. Repeat the task."
-                    );
-                }
-                platform::validate(&latest, &action, &engine.lock, self.ticket)?;
-                self.check_drive_mode()?;
                 f.clocks.safety += elapsed(started);
                 let dev = engine.device.clone();
                 let lock = engine.lock.clone();
@@ -3289,9 +3531,8 @@ impl Run<'_> {
                     let after = self
                         .observe_feedback(&latest.window, !last && (c.p.pixels || c.p.thumbnails))
                         .await?;
-                    let identity = after.identity();
-                    if identity == original || (watch_button && after.source.contains("(partial)"))
-                    {
+                    let identity = after.content_identity();
+                    if identity == content || (watch_button && after.source.contains("(partial)")) {
                         previous_scan = None;
                         continue;
                     }
@@ -3319,7 +3560,7 @@ impl Run<'_> {
                 };
                 let gone = f.lost_target(&after, &action.target);
                 let mut verified = gone;
-                if last && !gone {
+                if last && !gone && matches!(plan, DesktopPlan::Steps(_)) {
                     let mut view = after.clone();
                     c.k.redactor.sanitize(&mut view, c.p.pixels);
                     ensure!(!view.restricted, "Private screen after action");
@@ -3338,7 +3579,7 @@ impl Run<'_> {
                         // revert or navigation. Never replay input to resolve ambiguity.
                         let current = self.observe_feedback(&latest.window, false).await?;
                         verified = !current.source.contains("(partial)")
-                            && (current.identity() == after.identity()
+                            && (current.content_identity() == after.content_identity()
                                 || f.lost_target(&current, &action.target));
                     }
                     f.clocks.feedback += elapsed(begin);
@@ -3469,6 +3710,44 @@ impl Run<'_> {
 mod asset_tests {
     use super::*;
     #[test]
+    fn desktop_requests_keep_their_intent_and_button_constraints() {
+        for goal in [
+            "How do I select the Refresh button?",
+            "Don’t push the Refresh button",
+            "Can you press the first button?",
+            "Click Refresh then select the Delete button",
+            "Press Refresh if ready button",
+            "Which is the Refresh button?",
+        ] {
+            assert!(named_button(goal).is_none(), "{goal}");
+        }
+        for goal in [
+            "Can you create a new folder on my desktop?",
+            "Could you rename the selected file to Report?",
+            "Can you save this document?",
+            "Please check the Sync checkbox",
+            "Switch to Notes then click Save",
+        ] {
+            assert_eq!(
+                local_route(goal),
+                Some((Lane::DesktopReflex, true)),
+                "{goal}"
+            );
+        }
+        for goal in [
+            "How do I save this document?",
+            "Why should I rename this file?",
+            "What is a checkbox?",
+        ] {
+            assert_eq!(
+                local_route(goal),
+                Some((Lane::VoiceAnswerOnly, false)),
+                "{goal}"
+            );
+        }
+        assert!(agent::first_app("Switch to Notes then type the title of this page").is_none());
+    }
+    #[test]
     fn context_is_bounded_and_questions_do_not_trigger_actions() {
         let mut chat = Chat::default();
         for i in 0..6 {
@@ -3479,6 +3758,32 @@ mod asset_tests {
         assert_eq!(chat.turns[3]["request"], "entry 5");
         assert!(plain_question("What is the result? Just give the number."));
         assert!(screen_question("Can you summarize this page?"));
+        assert!(screen_question("Does this page show a total?"));
+        assert_eq!(
+            discovery::grok_prompt("Hand this over to Grok explain Rust", false).as_deref(),
+            Some("explain Rust")
+        );
+        assert!(
+            discovery::grok_prompt("Don't hand this over to Grok explain Rust", false).is_none()
+        );
+        for goal in [
+            "Could you please select the tab called History?",
+            "Would you mind clicking the button?",
+            "Please can you click the next result?",
+        ] {
+            assert_eq!(
+                local_route(goal),
+                Some((Lane::DesktopReflex, true)),
+                "{goal}"
+            );
+        }
+        assert!(displays::is_window_procedure(
+            "Can you make this window as big as it goes, like fill the whole screen"
+        ));
+        assert!(!displays::is_window_procedure("expand"));
+        assert!(!displays::is_window_procedure(
+            "expand this window only if it is empty"
+        ));
         assert!(!screen_question("Look at this page and click next"));
         let planning = PlanningContext::default();
         assert!(!needs_initial_screen("Hi, how are you?", &planning));

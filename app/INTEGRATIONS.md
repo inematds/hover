@@ -11,7 +11,7 @@ Start with one model for desktop and code requests. Add a voice service if you w
 
 ![Three ways to connect Hover. Use a subscription through a CLI, add a hosted API key or connect a local model.](docs/img/connections-map.svg)
 
-**Connecting a coding agent?** [Set up the MCP bridge](#connect-an-mcp-client). Only you can approve desktop actions in Hover. A connected client cannot change modes or answer its own approval request, even in YOLO mode.
+**Connecting a coding agent?** [Set up the MCP bridge](#connect-an-mcp-client). Only you can approve desktop actions in Hover. A connected client cannot change modes or answer its own approval request, even in YOLO mode. Routine client steps skip the card only if you turn on [**Skip routine approvals in YOLO**](#skip-routine-approvals-in-yolo).
 
 [Setup](README.md) · [Read-only Python client](examples/read_status.py) · [Running the checks](TESTING.md) · [Security policy](SECURITY.md)
 
@@ -35,6 +35,8 @@ Use a trusted server for local models. A loopback connection only controls where
 ### Switch accounts without moving secrets
 
 Open **Connections > Execution**. Use the CLI default if you already have a subscription. Use **+** to create a separately named profile for another account. ChatGPT and Claude maintain their own sign-ins. Use the provider's own CLI to manage or revoke a session.
+
+Use the model button next to a chat to switch models for the selected provider. Pick a Claude alias, a Codex preset, a model from the provider’s list or a custom model ID. Gemini 4 Neon and Carbon each have a fixed model. With **Device only** enabled, you can switch models on the selected local server.
 
 Test the draft and save. A failed connection test leaves the saved model unchanged. A stale draft must be refreshed if another window saves first. Finish an active run or voice session before switching. Switching models does not move API keys, switch the speech provider or delete local memory.
 
@@ -79,6 +81,18 @@ Use a preset or enter the API base and model. **List models** reads the server's
 | Ollama native | `/api/chat` | `/api/tags` | Image array |
 
 Try `http://127.0.0.1:11434` for native Ollama or `http://127.0.0.1:1234/v1` for an LM Studio chat endpoint. The model must already be installed. Use a vision-capable model before enabling images. For a remote server use HTTPS. Save a key after selecting the intended API base, or bind `COMPATIBLE_API_KEY` with `COMPATIBLE_BASE_URL`. Changing the server or API path does not transfer its saved key.
+
+For a local CLI proxy, select **Local model > CLI proxy** in **Connections > Execution**. The preset fills `http://127.0.0.1:8317/v1` and Chat Completions. Choose the model your proxy serves and save. Hover does not install the proxy or import any CLI sign-in. A proxy running locally may send requests to a remote service.
+
+![Local server configuration with the CLI proxy preset selected and the loopback address filled in.](docs/img/cli-proxy.png)
+
+On first launch, a matching `LOCAL_BASE_URL` and `LOCAL_API_KEY` pair selects Local before CLI fallback if no higher-priority model API key is set. This does not authorize sending the key. Doctor checks the three preset ports without credentials and reports when the server requires authentication. The separate Codex and Claude CLI integrations inherit plain HTTP, HTTPS and SOCKS5 proxy addresses and host exclusions from the process environment. Proxy URLs with credentials, paths or query strings are excluded.
+
+If your local server requires a key, save its loopback address and protocol first. Go to **Connections > API keys > Local server > Manage key**. On macOS and Windows you can enter a key for the system credential store. On Linux, set both `LOCAL_BASE_URL` and `LOCAL_API_KEY` in the same environment file or process environment. Leave the field empty to test a saved key or the matching environment key.
+
+![The local key dialog shows the saved loopback address before you send a key.](docs/img/local-key.png)
+
+**Test key** sends the key to the server’s model listing endpoint with redirects and proxies disabled. Only test a server you trust. A successful response enables the key for this session. It does not prove the server requires authentication. Test again after restarting Hover, reloading credentials or changing the address, port, path or protocol. **Remove key** disables access and removes the stored override. It leaves environment variables and files unchanged. `reflexdesk doctor` reports availability without sending the key.
 
 A successful connection check proves a short text exchange. To check tool compatibility, choose **Safety** with a harmless visible button and request `Click Preview`. A model can support chat and still fail to return a valid structured action. Check the Activity view before enabling YOLO.
 
@@ -134,7 +148,7 @@ Run `agy mcp list` and look for `reflexdesk`, Hover’s server name. Start a new
 
 When Hover has no task running, expect `state: idle`. This check needs no Gemini API key. [Verification record V20](docs/VERIFICATION.md#records) covers a signed-in status call with desktop and web access off.
 
-To allow desktop requests, stop the bridge, enable **Desktop requests**, start the bridge again and reconnect Antigravity. You approve each desktop action in Hover, even in YOLO mode.
+To allow desktop requests, stop the bridge, enable **Desktop requests**, start the bridge again and reconnect Antigravity. You approve each desktop action in Hover, even in YOLO mode, unless you turn on [**Skip routine approvals in YOLO**](#skip-routine-approvals-in-yolo).
 
 ### About subscription sign-ins
 
@@ -171,7 +185,7 @@ uv run --no-project --python 3.12 examples/read_status.py ".\Hover.exe"
 | --- | --- | --- |
 | `status` | `{}` | State, mode, current permissions, local review and Device only flags |
 | `stop` | `{}` | Stop acknowledgement and dismissal of any pending review |
-| `run_desktop_task` | `{"goal":"Click Preview"}` | Status message and step count. Connected clients require local review in Safety and YOLO, even for a routine button. |
+| `run_desktop_task` | `{"goal":"Click Preview"}` | Status message and step count. Safety mode always requires local review. YOLO mode also asks for each step unless you enable the routine approvals option. |
 | `research_with_firecrawl` | `{"query_or_url":"https://example.com","mode":"extract","columns":"page title, purpose","limit":1}` | Public source rows, page count, mode, `truncated` and `untrusted` flags |
 
 Research can spend Firecrawl credits. Valid client modes are `auto`, `search`, `scrape`, `extract` and `dataset`. The default page limit is three and the maximum is five. The response includes up to 100 rows with a 96,000 byte row budget. Treat every value as untrusted data. Review the selected table in Research for full exports.
@@ -179,6 +193,26 @@ Research can spend Firecrawl credits. Valid client modes are `auto`, `search`, `
 Use an MCP SDK for Streamable HTTP. Read the current descriptor only from this user's private application data directory. POST to `http://127.0.0.1:<port>/mcp` with its bearer token and an appropriate MCP protocol version. The HTTP service rejects browser origins, redirects are unnecessary, and the Browser Guard code cannot authenticate an MCP client. Bind no public reverse proxy to this endpoint.
 
 A denied tool or invalid argument returns JSON-RPC error `-32602`. Remove the invalid field or request the right permission locally. An accepted call that cannot finish can return `isError`. When the connection drops, check the app and its activity history before deciding whether to repeat the request. An action may already have happened.
+
+### Skip routine approvals in YOLO
+
+By default, Hover asks you to approve each desktop step from a connected client. In YOLO mode you can let clients handle routine steps without asking. This saved setting applies to **every client with desktop access**, including future sessions. Leave it off if you only trust some clients. Safety mode always asks.
+
+1. Stop the bridge in **Connections > Integrations > Local bridge**.
+2. Turn on **Skip routine approvals in YOLO** and click **Save settings**.
+3. Start the bridge and reconnect your clients. To restore approvals for every step, follow the same steps with the switch off.
+
+<p align="center">
+  <img src="docs/img/client-approvals.png" width="760" alt="Local bridge settings with Desktop requests on and Skip routine approvals in YOLO off.">
+</p>
+
+With the switch on in YOLO mode, a request to open Calculator can run immediately. Opening Terminal still needs your approval.
+
+- A client still gets a card for a sensitive app, for money, access, data or an external change, for a step the model flags as external or destructive, for an incomplete scan, and for any destination or control that Safety mode would review for you.
+- Private windows, protected targets, invalid proposals and untrusted instructions are still blocked.
+- A client still cannot approve an action, change the mode or change this setting.
+
+`status` reports `localReview: false` while the setting is on and the mode is YOLO. `reflexdesk doctor` shows the setting as **YOLO for clients**.
 
 ### Voice and browser access
 

@@ -27,6 +27,8 @@ class TestComparar(unittest.TestCase):
         r = {x["chave"]: x for x in comparar(sistema="linux")}
         self.assertFalse(r["hover"]["atende"])
         self.assertTrue(r["opensky"]["atende"])
+        # a prévia do Hyprland aparece no motivo, sem contar como "clica"
+        self.assertIn("Hyprland", r["hover"]["faltam"][0])
 
     def test_mac_com_claude_e_mcp(self):
         bons = {x["chave"] for x in comparar(sistema="mac", assinatura="claude", quero=["mcp"]) if x["atende"]}
@@ -35,6 +37,10 @@ class TestComparar(unittest.TestCase):
     def test_so_hover_tem_pesquisa_e_imagem(self):
         bons = [x["chave"] for x in comparar(quero=["pesquisa", "imagem"]) if x["atende"]]
         self.assertEqual(bons, ["hover"])
+        # instalador assinado do Hover vale só no Mac
+        tem = lambda s: next(x for x in comparar(sistema=s, quero=["instalador_assinado"]) if x["chave"] == "hover")["faltam"]
+        self.assertEqual(tem("mac"), [])
+        self.assertTrue(any("instalador assinado" in f for f in tem("windows")))
 
     def test_voz_duplex_e_local_ninguem_tem_menos_freefall(self):
         bons = [x["chave"] for x in comparar(quero=["voz_duplex", "voz_local"]) if x["atende"]]

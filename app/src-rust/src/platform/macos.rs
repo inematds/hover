@@ -13,6 +13,13 @@ extern "C" {
     fn rd_release_capture();
     fn rd_launch_info(expected_browser: u32) -> *mut c_char;
     fn rd_browser_page(read_links: bool, display: u32) -> *mut c_char;
+    fn rd_chrome_close_target(
+        pid: i32,
+        wid: u32,
+        name: *const c_char,
+        button: *mut *mut std::ffi::c_void,
+    ) -> *mut c_char;
+    fn rd_finish_chrome_close(button: *mut std::ffi::c_void, pid: i32, press: bool) -> bool;
     fn rd_browser_tab_strip(pid: i32, wid: u32) -> *mut c_char;
     fn rd_restore_browser_source(pid: i32, wid: u32, document: *const c_char) -> bool;
     fn rd_open_browser_tab(pid: i32, wid: u32, url: *const c_char) -> bool;
@@ -125,6 +132,21 @@ pub(crate) fn region() -> String {
 fn top() -> Result<WindowInfo> {
     decode(unsafe { rd_top() }).context("Focus a desktop window first")
 }
+fn check_hit(win: &WindowInfo, x: f64, y: f64) -> Result<()> {
+    match unsafe { rd_hit(win.pid as i32, win.id as u32, x, y) } {
+        0 => Ok(()),
+        1 => bail!("Input monitor unavailable"),
+        2 => bail!("Another app took focus"),
+        3 => bail!("Move the floating controls away from the target"),
+        4 => bail!("Another window of this app is in front"),
+        5 => bail!("A different app is covering this control"),
+        7 => {
+            bail!("Couldn’t verify that the target window would receive input. No input sent.")
+        }
+        _ => bail!("No visible window at the target"),
+    }
+}
+
 #[derive(Default)]
 pub struct Native;
 impl Native {
@@ -167,6 +189,15 @@ impl Native {
 
     fn read_window(&self, pixels: bool, display: Option<u32>) -> Result<Frame> {
         let _guard = SCAN.lock().unwrap();
+        self.scan_window(pixels, display, None)
+    }
+
+    fn scan_window(
+        &self,
+        pixels: bool,
+        display: Option<u32>,
+        retry: Option<&WindowInfo>,
+    ) -> Result<Frame> {
         let perms = self.permissions();
         ensure!(
             perms.accessibility || perms.capture,
@@ -179,6 +210,10 @@ impl Native {
             None => top(),
         };
         let win = selected()?;
+        ensure!(
+            retry.is_none_or(|expected| *expected == win),
+            "Front window changed during capture"
+        );
         if private_window(&win)
             || (incognito_shield_enabled()
                 && crate::navigation::is_browser(&win.app)
@@ -243,7 +278,12 @@ impl Native {
             && ax_ms < 32.
         {
             thread::sleep(Duration::from_millis(5));
-            ensure!(selected()? == win, "Front window changed during capture");
+            let current = selected()?;
+            if retry.is_none() && title_change_only(&win, &current) {
+                self.release_capture();
+                return self.scan_window(pixels, display, Some(&current));
+            }
+            ensure!(current == win, "Front window changed during capture");
             let (retry, ms) = tree(&win);
             frame.clocks.ax_scan += ms;
             if retry.secure {
@@ -290,10 +330,62 @@ impl Native {
         grid(&mut frame);
         annotate(&mut frame);
         frame.index()?;
-        ensure!(selected()? == win, "Front window changed during capture");
+        let end = selected()?;
+        if end != win
+            && retry.is_none()
+            && title_change_only(&win, &end)
+            && !frame.restricted
+            && !frame.source.contains("(partial)")
+            && !private_frame(&frame)
+            && crate::guard::injection_region(&frame).is_none()
+        {
+            // Discard the entire scan. Never combine pixels or controls from two reads.
+            self.release_capture();
+            return self.scan_window(pixels, display, Some(&end));
+        }
+        ensure!(end == win, "Front window changed during capture");
         Ok(frame)
     }
 }
+fn title_change_only(before: &WindowInfo, after: &WindowInfo) -> bool {
+    before.id != 0
+        && before.pid != 0
+        && same_window(before, after)
+        && before.app == after.app
+        && before.bounds == after.bounds
+        && before.title != after.title
+}
+
+#[test]
+fn rescan_only_after_title_change_in_the_same_window() {
+    let before = WindowInfo {
+        id: 3,
+        pid: 1,
+        app: "Browser".into(),
+        title: "Loading".into(),
+        ..Default::default()
+    };
+    let mut end = before.clone();
+    end.title = "Ready".into();
+    assert!(title_change_only(&before, &end));
+    assert!(!title_change_only(
+        &before,
+        &WindowInfo {
+            id: 4,
+            ..end.clone()
+        }
+    ));
+    assert!(!title_change_only(
+        &before,
+        &WindowInfo {
+            pid: 2,
+            ..end.clone()
+        }
+    ));
+    end.bounds.x += 1.;
+    assert!(!title_change_only(&before, &end));
+}
+
 impl DesktopDriver for Native {
     fn release_capture(&self) {
         unsafe { rd_release_capture() }
@@ -543,6 +635,54 @@ impl DesktopDriver for Native {
             "Private window excluded"
         );
         Ok(page)
+    }
+    fn chrome_close_target(&self, window: &WindowInfo, title: &str) -> Result<ChromeClose> {
+        let name = CString::new(title)?;
+        let raw = unsafe {
+            rd_chrome_close_target(
+                window.pid as i32,
+                window.id as u32,
+                name.as_ptr(),
+                std::ptr::null_mut(),
+            )
+        };
+        decode(raw).context(
+            "Chrome needs two or more tabs and one exact title with a visible Close button in the front window.",
+        )
+    }
+    fn press_chrome_close(
+        &self,
+        window: &WindowInfo,
+        title: &str,
+        expected: &ChromeClose,
+        lock: &Interlock,
+        ticket: u64,
+    ) -> Result<()> {
+        let name = CString::new(title)?;
+        let pid = window.pid as i32;
+        let mut button = std::ptr::null_mut();
+        let latest: Option<ChromeClose> = decode(unsafe {
+            rd_chrome_close_target(pid, window.id as u32, name.as_ptr(), &mut button)
+        });
+        let (x, y) = expected.rect.center();
+        let checks = (|| -> Result<()> {
+            ensure!(
+                latest.as_ref() == Some(expected) && !button.is_null(),
+                "Chrome tabs changed before closing. No input sent."
+            );
+            check_hit(window, x, y)?;
+            ensure!(lock.live(ticket), "Stopped before closing the tab");
+            Ok(())
+        })();
+        // Consume exactly the AX button found by the final lookup, even on
+        // cancellation. Never fall back to Command-W or a coordinate click.
+        let sent = unsafe { rd_finish_chrome_close(button, pid, checks.is_ok()) };
+        checks?;
+        ensure!(
+            sent,
+            "Chrome did not confirm the Close button press. Check the tab strip before retrying."
+        );
+        Ok(())
     }
     fn browser_tab_ids(&self, window: &WindowInfo) -> Result<Vec<u64>> {
         decode(unsafe { rd_browser_tab_strip(window.pid as i32, window.id as u32) })
@@ -843,15 +983,7 @@ impl DesktopDriver for Native {
         }
         let (x, y) = action.target.rect.center();
 
-        match unsafe { rd_hit(win.pid as i32, win.id as u32, x, y) } {
-            0 => {}
-            1 => bail!("Input monitor unavailable"),
-            2 => bail!("Another app took focus"),
-            3 => bail!("Move the floating controls away from the target"),
-            4 => bail!("Another window of this app is in front"),
-            5 => bail!("A different app is covering this control"),
-            _ => bail!("No visible window at the target"),
-        }
+        check_hit(win, x, y)?;
         let mouse = |kind, x, y, n| -> Result<()> {
             if kind != 1 {
                 check()?;

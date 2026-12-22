@@ -126,6 +126,7 @@ pub enum Protocol {
 }
 
 pub const ROUTER_BASE: &str = "https://openrouter.ai/api/v1";
+pub const LOCAL_BASE: &str = "http://127.0.0.1:11434/v1";
 
 /// Normalize a pasted root or request URL before choosing its credential.
 pub fn api_base(raw: &str, local: bool, protocol: Protocol) -> Result<String> {
@@ -259,12 +260,15 @@ impl CodexPreset {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Prefs {
+    #[serde(skip)]
+    pub recovery: bool,
     pub vessel: Vessel,
     pub voice: Speech,
     pub reflex: bool,
     pub local_only: bool,
     pub screen: bool,
     pub incognito_shield: bool,
+    pub client_yolo: bool,
     pub pixels: bool,
     pub thumbnails: bool,
     pub codex_profile: String,
@@ -290,6 +294,7 @@ pub struct Prefs {
     pub duplex_voice: String,
     pub mic: String,
     pub direct_mic: bool,
+    pub start_muted: bool,
     pub onboarded: bool,
     pub control_mode: crate::model::Mode,
     pub workspace: bool,
@@ -297,16 +302,19 @@ pub struct Prefs {
     pub display_name: String,
     pub timezone: String,
     pub budget: f64,
+    pub theme: crate::theme::Theme,
 }
 impl Default for Prefs {
     fn default() -> Self {
         Self {
+            recovery: false,
             vessel: Vessel::Gemini,
             voice: Speech::Fish,
             reflex: true,
             local_only: false,
             screen: false,
             incognito_shield: true,
+            client_yolo: false,
             pixels: false,
             thumbnails: false,
             codex_profile: String::new(),
@@ -321,7 +329,7 @@ impl Default for Prefs {
             compatible_protocol: Protocol::Chat,
             local_json: true,
             compatible_json: true,
-            local_url: "http://127.0.0.1:11434/v1".into(),
+            local_url: LOCAL_BASE.into(),
             local_model: "qwen3:0.6b".into(),
             compatible_url: ROUTER_BASE.into(),
             compatible_model: "openai/gpt-4.1-mini".into(),
@@ -332,6 +340,7 @@ impl Default for Prefs {
             duplex_voice: "Fola".into(),
             mic: String::new(),
             direct_mic: false,
+            start_muted: false,
             onboarded: false,
             control_mode: crate::model::Mode::Drive,
             workspace: false,
@@ -339,6 +348,7 @@ impl Default for Prefs {
             display_name: String::new(),
             timezone: "local".into(),
             budget: 1.0,
+            theme: crate::theme::Theme::System,
         }
     }
 }
@@ -364,6 +374,27 @@ impl Prefs {
         } else {
             format!("{model} · {name}")
         }
+    }
+    /// Choose the model for the selected harness. An empty ID means the CLI
+    /// default and is only accepted by a subscription CLI.
+    pub fn set_model(&mut self, choice: &str) -> Result<()> {
+        let choice = choice.trim().to_owned();
+        let field = match self.vessel {
+            Vessel::Codex => {
+                self.codex_preset = CodexPreset::Standard;
+                &mut self.codex_model
+            }
+            Vessel::Claude => &mut self.claude_model,
+            Vessel::Openai => &mut self.openai_model,
+            Vessel::Anthropic => &mut self.anthropic_model,
+            Vessel::Local => &mut self.local_model,
+            Vessel::Compatible => &mut self.compatible_model,
+            Vessel::Gemini | Vessel::Carbon => {
+                bail!("Gemini has fixed models. Choose Neon or Carbon.")
+            }
+        };
+        *field = choice;
+        Ok(())
     }
     pub fn require_network(&self) -> Result<()> {
         ensure!(
@@ -441,13 +472,14 @@ impl Prefs {
         Ok(())
     }
 }
-pub const SERVICES: [&str; 6] = [
+pub const SERVICES: [&str; 7] = [
     "google",
     "fish",
     "firecrawl",
     "anthropic",
     "openai",
     "compatible",
+    "local",
 ];
 #[cfg(any(windows, target_os = "macos"))]
 const SERVICE: &str = "app.reflexdesk.desktop";
@@ -608,6 +640,10 @@ fn load_home_env() -> HashMap<String, String> {
 pub struct Keys {
     values: Arc<HashMap<String, String>>,
     compatible_base: Arc<str>,
+    local_base: Arc<str>,
+    // Runtime only. Neither a preferences file nor a renderer draft can
+    // grant access, and replacing credentials always ends the session.
+    tested_local: Option<(String, Protocol)>,
     sources: Arc<BTreeMap<&'static str, &'static str>>,
     pub redactor: Redactor,
     pub voice: String,
@@ -620,6 +656,8 @@ impl Default for Keys {
         Self {
             values: Arc::default(),
             compatible_base: Arc::from(ROUTER_BASE),
+            local_base: Arc::from(LOCAL_BASE),
+            tested_local: None,
             sources: Arc::default(),
             redactor: Default::default(),
             voice: String::new(),
@@ -641,19 +679,39 @@ pub fn env_flag(name: &str) -> bool {
     }
     load_home_env().get(name).is_some_and(|v| truthy(v))
 }
+/// A server root means its v1 API for Chat, Responses and Messages. A native
+/// Ollama base can also bind an exact, explicitly entered root.
+fn binds(raw: &str, base: &str, local: bool) -> bool {
+    api_base(raw, local, Protocol::Chat).is_ok_and(|b| b == base)
+        || (raw.trim_end_matches('/') == base
+            && api_base(raw, local, Protocol::Ollama).is_ok_and(|b| b == base))
+}
 impl Keys {
     pub fn load(use_vault: bool) -> Self {
-        Self::load_for(use_vault, ROUTER_BASE)
+        let base = load_home_env()
+            .get("LOCAL_BASE_URL")
+            .cloned()
+            .or_else(|| std::env::var("LOCAL_BASE_URL").ok())
+            .and_then(|v| api_base(&v, true, Protocol::Chat).ok())
+            .filter(|v| api_base(v, true, Protocol::Chat).as_ref().ok() == Some(v))
+            .unwrap_or_else(|| LOCAL_BASE.to_owned());
+        Self::load_for(use_vault, ROUTER_BASE, &base)
     }
-    fn endpoint_vault(base: &str) -> String {
+    fn endpoint_vault(scope: &str, base: &str) -> String {
         use sha2::{Digest, Sha256};
-        format!("compatible/{:x}", Sha256::digest(base.as_bytes()))
+        format!("{scope}/{:x}", Sha256::digest(base.as_bytes()))
+    }
+    fn bases(p: &Prefs) -> Result<(String, String)> {
+        Ok((
+            api_base(&p.compatible_url, false, p.compatible_protocol)?,
+            api_base(&p.local_url, true, p.local_protocol)?,
+        ))
     }
     pub fn for_prefs(use_vault: bool, p: &Prefs) -> Result<Self> {
-        let base = api_base(&p.compatible_url, false, p.compatible_protocol)?;
-        Ok(Self::load_for(use_vault, &base))
+        let (remote, local) = Self::bases(p)?;
+        Ok(Self::load_for(use_vault, &remote, &local))
     }
-    fn load_for(use_vault: bool, base: &str) -> Self {
+    fn load_for(use_vault: bool, base: &str, local_base: &str) -> Self {
         let mut env = load_home_env();
         let file_keys: std::collections::HashSet<_> = env.keys().cloned().collect();
         for (k, v) in std::env::vars_os() {
@@ -663,13 +721,15 @@ impl Keys {
         }
         let mut values = HashMap::new();
         let mut sources = BTreeMap::new();
-        let remote_match = env.get("COMPATIBLE_BASE_URL").is_some_and(|s| {
-            // A server root means its v1 API for Chat, Responses and Messages. A
-            // native Ollama base can also bind an exact, explicitly entered root.
-            api_base(s, false, Protocol::Chat).is_ok_and(|b| b == base)
-                || (s.trim_end_matches('/') == base
-                    && api_base(s, false, Protocol::Ollama).is_ok_and(|b| b == base))
-        });
+        let remote_match = env
+            .get("COMPATIBLE_BASE_URL")
+            .is_some_and(|s| binds(s, base, false));
+        // LOCAL_API_KEY belongs to the one loopback base LOCAL_BASE_URL names.
+        let local_match = file_keys.contains("LOCAL_API_KEY")
+            == file_keys.contains("LOCAL_BASE_URL")
+            && env
+                .get("LOCAL_BASE_URL")
+                .is_some_and(|s| binds(s, local_base, true));
         let mut hidden: Vec<_> = env
             .iter()
             .filter(|(k, _)| {
@@ -686,6 +746,7 @@ impl Keys {
             ("anthropic", &["ANTHROPIC_API_KEY"]),
             ("openai", &["OPENAI_API_KEY"]),
             ("compatible", &["COMPATIBLE_API_KEY"]),
+            ("local", &["LOCAL_API_KEY"]),
             ("openrouter", &["OPENROUTER_API_KEY"]),
             ("firecrawl", &["FIRECRAWL_API_KEY"]),
             ("claude", &["CLAUDE_CODE_OAUTH_TOKEN"]),
@@ -693,7 +754,9 @@ impl Keys {
             let stored = if use_vault && SERVICES.contains(&n) {
                 if n == "compatible" {
                     // Unscoped legacy keys require explicit re-entry for a specific endpoint.
-                    vault::get(&Self::endpoint_vault(base))
+                    vault::get(&Self::endpoint_vault(n, base))
+                } else if n == "local" {
+                    vault::get(&Self::endpoint_vault(n, local_base))
                 } else {
                     vault::get(n)
                 }
@@ -707,14 +770,18 @@ impl Keys {
             });
             let value = match (stored, candidate) {
                 (Some(v), _) => Some(("vault", v)),
-                (None, Some((key, v))) if n != "compatible" || remote_match => Some((
-                    if file_keys.contains(key) {
-                        "home"
-                    } else {
-                        "environment"
-                    },
-                    v.clone(),
-                )),
+                (None, Some((key, v)))
+                    if (n != "compatible" || remote_match) && (n != "local" || local_match) =>
+                {
+                    Some((
+                        if file_keys.contains(key) {
+                            "home"
+                        } else {
+                            "environment"
+                        },
+                        v.clone(),
+                    ))
+                }
                 _ => None,
             };
             if let Some((source, v)) = value {
@@ -732,6 +799,8 @@ impl Keys {
         Self {
             values: Arc::new(values),
             compatible_base: Arc::from(base),
+            local_base: Arc::from(local_base),
+            tested_local: None,
             sources: Arc::new(sources),
             voice,
             agent,
@@ -751,7 +820,44 @@ impl Keys {
         &self.sources
     }
     pub fn matches_endpoint(&self, p: &Prefs) -> Result<bool> {
-        Ok(*self.compatible_base == api_base(&p.compatible_url, false, p.compatible_protocol)?)
+        let (remote, local) = Self::bases(p)?;
+        Ok(*self.compatible_base == remote && *self.local_base == local)
+    }
+    #[cfg(test)]
+    pub fn with_local_key(base: &str, key: &str) -> Self {
+        Self {
+            local_base: Arc::from(base),
+            values: Arc::new(HashMap::from([("local".to_owned(), key.to_owned())])),
+            ..Default::default()
+        }
+    }
+    /// A local server key only follows the base it was loaded for.
+    pub fn local_key(&self, base: &str) -> Option<&str> {
+        (base == &*self.local_base)
+            .then(|| self.need("local").ok())
+            .flatten()
+    }
+    pub(crate) fn tested_local_key(&self, p: &Prefs) -> Option<&str> {
+        let (url, protocol) = self.tested_local.as_ref()?;
+        if p.local_url != *url || p.local_protocol != *protocol {
+            return None;
+        }
+        self.local_key(&api_base(url, true, *protocol).ok()?)
+    }
+    pub(crate) fn disable_local(&mut self) -> bool {
+        self.tested_local.take().is_some()
+    }
+    pub(crate) fn mark_tested(&mut self, p: &Prefs, tested: &str) -> Result<()> {
+        ensure!(
+            self.local_key(&Self::bases(p)?.1) == Some(tested),
+            "Local key changed. Test it again."
+        );
+        self.tested_local = Some((p.local_url.clone(), p.local_protocol));
+        Ok(())
+    }
+    pub(crate) fn store_local(p: &Prefs, value: &str) -> Result<()> {
+        vault::set(&Self::endpoint_vault("local", &Self::bases(p)?.1), value)
+            .map_err(|_| anyhow!("Could not update the local key in your system credential store"))
     }
     pub fn compatible_key(&self, base: &str) -> Option<&str> {
         (base == &*self.compatible_base)
@@ -775,7 +881,9 @@ impl Keys {
             "Invalid credential"
         );
         let key = if n == "compatible" {
-            Self::endpoint_vault(&api_base(&p.compatible_url, false, p.compatible_protocol)?)
+            Self::endpoint_vault(n, &Self::bases(p)?.0)
+        } else if n == "local" {
+            anyhow::bail!("Test the local server key in Connections");
         } else {
             n.to_owned()
         };
@@ -784,6 +892,34 @@ impl Keys {
         Self::for_prefs(true, p)
     }
 }
+fn parse_saved(data: &[u8]) -> Option<Prefs> {
+    serde_json::from_slice::<Prefs>(data)
+        .ok()
+        .filter(|p| p.validate().is_ok())
+}
+
+fn saved_prefs(dir: &Path) -> Option<Prefs> {
+    match fs::read(dir.join("settings.json")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Ok(data) => {
+            if let Some(p) = parse_saved(&data) {
+                return Some(p);
+            }
+        }
+        Err(_) => {}
+    }
+    // Existing settings may have explicitly disabled every cloud service.
+    // Never treat a corrupt or newer profile as permission to use API keys.
+    Some(Prefs {
+        recovery: true,
+        local_only: true,
+        vessel: Vessel::Local,
+        reflex: false,
+        voice: Speech::Text,
+        ..Default::default()
+    })
+}
+
 pub fn save_prefs(dir: &Path, p: &Prefs, keys: &Keys) -> Result<()> {
     p.validate()?;
     private_dir(dir)?;
@@ -794,16 +930,25 @@ pub fn save_prefs(dir: &Path, p: &Prefs, keys: &Keys) -> Result<()> {
     );
     let tmp = tempfile::NamedTempFile::new_in(dir)?;
     fs::write(tmp.path(), data)?;
-    tmp.persist(dir.join("settings.json"))?;
+    let path = dir.join("settings.json");
+    match fs::read(&path) {
+        Ok(original) if parse_saved(&original).is_none() => {
+            let backup = tempfile::Builder::new()
+                .prefix("settings-recovery-")
+                .suffix(".json")
+                .tempfile_in(dir)?;
+            fs::write(backup.path(), original)?;
+            backup.keep()?;
+        }
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    tmp.persist(path)?;
     crate::guard::set_incognito_shield(p.incognito_shield);
     Ok(())
 }
 pub fn load_prefs_and_keys(dir: &Path, use_vault: bool) -> (Prefs, Keys) {
-    if let Some(p) = fs::read(dir.join("settings.json"))
-        .ok()
-        .and_then(|s| serde_json::from_slice::<Prefs>(&s).ok())
-        .filter(|p| p.validate().is_ok())
-    {
+    if let Some(p) = saved_prefs(dir) {
         crate::guard::set_incognito_shield(p.incognito_shield);
         let keys = Keys::for_prefs(use_vault, &p).unwrap_or_else(|_| Keys::load(use_vault));
         return (p, keys);
@@ -814,50 +959,52 @@ pub fn load_prefs_and_keys(dir: &Path, use_vault: bool) -> (Prefs, Keys) {
     (prefs, keys)
 }
 pub fn load_prefs(dir: &Path, keys: &Keys) -> Prefs {
-    fs::read(dir.join("settings.json"))
-        .ok()
-        .and_then(|s| serde_json::from_slice::<Prefs>(&s).ok())
-        .filter(|p| p.validate().is_ok())
-        .unwrap_or_else(|| {
-            let mut p = Prefs::default();
-            if !keys.present("google") {
-                // Explicit API keys come first, then installed subscription
-                // CLIs, then a local model server. Hover never reads another
-                // tool's credential files.
-                if keys.present("openai") {
-                    p.vessel = Vessel::Openai;
-                } else if keys.present("anthropic") {
-                    p.vessel = Vessel::Anthropic;
-                } else if keys.present("openrouter") {
-                    p.vessel = Vessel::Compatible;
-                    p.compatible_url = ROUTER_BASE.into();
-                    p.compatible_protocol = Protocol::Chat;
-                } else if keys.present("compatible") {
-                    p.vessel = Vessel::Compatible;
-                } else if keys.present("claude") {
-                    p.claude_use_token = true;
-                    p.vessel = Vessel::Claude;
-                } else if crate::providers::executable("codex").is_some() {
-                    p.vessel = Vessel::Codex;
-                } else if crate::providers::executable("claude").is_some() {
-                    p.vessel = Vessel::Claude;
-                } else {
-                    p.vessel = Vessel::Local;
-                }
+    saved_prefs(dir).unwrap_or_else(|| {
+        let mut p = Prefs {
+            local_url: keys.local_base.to_string(),
+            ..Default::default()
+        };
+        if !keys.present("google") {
+            // Explicit API keys come first, then installed subscription
+            // CLIs, then a local model server. Hover never reads another
+            // tool's credential files.
+            if keys.present("openai") {
+                p.vessel = Vessel::Openai;
+            } else if keys.present("anthropic") {
+                p.vessel = Vessel::Anthropic;
+            } else if keys.present("openrouter") {
+                p.vessel = Vessel::Compatible;
+                p.compatible_url = ROUTER_BASE.into();
+                p.compatible_protocol = Protocol::Chat;
+            } else if keys.present("compatible") {
+                p.vessel = Vessel::Compatible;
+            } else if keys.present("local") {
+                // Selection does not grant permission to send the key.
+                p.vessel = Vessel::Local;
+            } else if keys.present("claude") {
+                p.claude_use_token = true;
+                p.vessel = Vessel::Claude;
+            } else if crate::providers::executable("codex").is_some() {
+                p.vessel = Vessel::Codex;
+            } else if crate::providers::executable("claude").is_some() {
+                p.vessel = Vessel::Claude;
+            } else {
+                p.vessel = Vessel::Local;
             }
-            if !keys.present("fish") {
-                p.voice = if keys.present("google") {
-                    Speech::Gemini
-                } else {
-                    Speech::Text
-                };
-            } else if keys.agent.is_empty() {
-                // Live 3 needs a private Fish Agent to be set up first.
-                // Realtime works with the key alone.
-                p.voice = Speech::FishRealtime;
-            }
-            p
-        })
+        }
+        if !keys.present("fish") {
+            p.voice = if keys.present("google") {
+                Speech::Gemini
+            } else {
+                Speech::Text
+            };
+        } else if keys.agent.is_empty() {
+            // Live 3 needs a private Fish Agent to be set up first.
+            // Realtime works with the key alone.
+            p.voice = Speech::FishRealtime;
+        }
+        p
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -949,8 +1096,98 @@ mod tests {
             "https://gateway.example.test:8443/work/v1",
         ] {
             assert!(k.compatible_key(changed).is_none());
-            assert_ne!(Keys::endpoint_vault(base), Keys::endpoint_vault(changed));
+            assert_ne!(
+                Keys::endpoint_vault("compatible", base),
+                Keys::endpoint_vault("compatible", changed)
+            );
         }
+    }
+    #[test]
+    fn each_harness_keeps_its_own_model_choice() {
+        let mut p = Prefs {
+            vessel: Vessel::Codex,
+            codex_preset: CodexPreset::AstraFast,
+            ..Default::default()
+        };
+        p.set_model(" gpt-custom ").unwrap();
+        assert_eq!(
+            (p.codex_model.as_str(), p.codex_preset),
+            ("gpt-custom", CodexPreset::Standard)
+        );
+        for (vessel, model) in [
+            (Vessel::Claude, "opus"),
+            (Vessel::Openai, "gpt-4.1"),
+            (Vessel::Anthropic, "claude-sonnet-4-6"),
+            (Vessel::Local, "qwen3:8b"),
+            (Vessel::Compatible, "org/model"),
+        ] {
+            p.vessel = vessel;
+            p.set_model(model).unwrap();
+            p.validate().unwrap();
+            assert!(p.executor().starts_with(model), "{vessel:?}");
+        }
+        assert_eq!(p.codex_model, "gpt-custom");
+        assert_eq!(p.claude_model, "opus");
+        p.vessel = Vessel::Claude;
+        p.set_model("").unwrap();
+        assert_eq!(p.executor(), "Claude CLI");
+        p.validate().unwrap();
+        p.vessel = Vessel::Local;
+        p.set_model("").unwrap();
+        assert!(p.validate().is_err());
+        p.vessel = Vessel::Gemini;
+        assert!(p.set_model("gemini-other").is_err());
+        p.vessel = Vessel::Claude;
+        p.set_model("--dangerously-skip-permissions").unwrap();
+        assert!(p.validate().is_err());
+    }
+    #[test]
+    fn local_server_keys_follow_only_their_own_loopback_base() {
+        let base = "http://127.0.0.1:8317/v1";
+        let k = Keys::with_local_key(base, "fixture-local");
+        assert_eq!(k.local_key(base), Some("fixture-local"));
+        assert!(k.compatible_key(base).is_none());
+        for changed in [
+            "http://127.0.0.1:8318/v1",
+            "http://127.0.0.1:8317/v2",
+            "http://localhost:8317/v1",
+            "https://127.0.0.1:8317/v1",
+            LOCAL_BASE,
+        ] {
+            assert!(k.local_key(changed).is_none());
+            assert_ne!(
+                Keys::endpoint_vault("local", base),
+                Keys::endpoint_vault("local", changed)
+            );
+        }
+        assert_ne!(
+            Keys::endpoint_vault("local", base),
+            Keys::endpoint_vault("compatible", base)
+        );
+        for (raw, bound) in [
+            ("http://127.0.0.1:8317", true),
+            ("http://127.0.0.1:8317/v1/", true),
+            ("http://127.0.0.1:8317/v1/chat/completions", true),
+            ("http://127.0.0.1:8318/v1", false),
+            ("https://proxy.example/v1", false),
+        ] {
+            assert_eq!(binds(raw, base, true), bound, "{raw}");
+        }
+        let mut p = Prefs {
+            local_url: "http://127.0.0.1:8317".into(),
+            ..Default::default()
+        };
+        assert!(k.matches_endpoint(&p).unwrap());
+        assert!(!Keys::default().matches_endpoint(&p).unwrap());
+        assert!(k.tested_local_key(&p).is_none());
+        let refused = Keys::save("local", "fixture-local", &p).err().unwrap();
+        assert!(refused.to_string().contains("Test the local server key"));
+        let mut keys = k;
+        assert!(keys.mark_tested(&p, "different").is_err());
+        keys.mark_tested(&p, "fixture-local").unwrap();
+        assert_eq!(keys.tested_local_key(&p), Some("fixture-local"));
+        p.local_url = "http://127.0.0.1:8318/v1".into();
+        assert!(keys.tested_local_key(&p).is_none());
     }
     #[test]
     fn old_preferences_gain_explicit_defaults_without_changing_selected_service() {
@@ -960,6 +1197,7 @@ mod tests {
         assert!(!p.claude_use_token && p.claude_profile.is_empty());
         assert!(p.screen && !p.reflex && p.onboarded);
         assert_eq!(p.voice, Speech::Gemini);
+        assert!(!p.start_muted);
         assert_eq!(p.local_protocol, Protocol::Chat);
     }
     #[test]
@@ -1021,6 +1259,41 @@ mod tests {
         }
     }
     #[test]
+    fn unreadable_settings_keep_cloud_services_off_and_preserve_the_original() {
+        for data in [
+            r#"{"local_only":true,"future_field":true}"#,
+            "{",
+            r#"{"local_only":true,"reflex":true}"#,
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let file = dir.path().join("settings.json");
+            fs::write(&file, data).unwrap();
+            let keys = Keys {
+                values: Arc::new(HashMap::from([("google".into(), "test-key".into())])),
+                ..Default::default()
+            };
+            let p = load_prefs(dir.path(), &keys);
+            assert!(p.recovery && p.local_only && !p.reflex && !p.screen);
+            assert_eq!(p.voice, Speech::Text);
+            assert_eq!(p.vessel, Vessel::Local);
+            assert_eq!(fs::read_to_string(&file).unwrap(), data);
+            save_prefs(dir.path(), &p, &keys).unwrap();
+            let restored = load_prefs(dir.path(), &keys);
+            assert!(!restored.recovery && restored.local_only);
+            let backup = fs::read_dir(dir.path())
+                .unwrap()
+                .flatten()
+                .find(|e| {
+                    e.file_name()
+                        .to_string_lossy()
+                        .starts_with("settings-recovery-")
+                })
+                .unwrap();
+            assert_eq!(fs::read_to_string(backup.path()).unwrap(), data);
+        }
+    }
+
+    #[test]
     fn first_run_picks_an_explicit_api_key_before_falling_back() {
         let dir = tempfile::tempdir().unwrap();
         for (service, expected) in [
@@ -1029,6 +1302,7 @@ mod tests {
             ("anthropic", Vessel::Anthropic),
             ("openrouter", Vessel::Compatible),
             ("claude", Vessel::Claude),
+            ("local", Vessel::Local),
         ] {
             let mut values = HashMap::new();
             values.insert(service.into(), "test-key".into());

@@ -11,6 +11,7 @@ use std::time::Duration;
 async fn local_server(url: &str) -> Value {
     let client = reqwest::Client::builder()
         .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_millis(400))
         .timeout(Duration::from_millis(1200))
         .build();
@@ -18,13 +19,23 @@ async fn local_server(url: &str) -> Value {
         return json!({"reachable":false});
     };
     match client.get(url).send().await {
-        Ok(reply) if reply.status().is_success() => {
-            let body: Value = reply.json().await.unwrap_or_default();
+        Ok(reply) if matches!(reply.status().as_u16(), 401 | 403) => {
+            json!({"reachable":true,"key_required":true})
+        }
+        Ok(mut reply) if reply.status().is_success() => {
+            let mut bytes = Vec::new();
+            while let Ok(Some(chunk)) = reply.chunk().await {
+                if bytes.len() + chunk.len() > 1024 * 1024 {
+                    return json!({"reachable":false});
+                }
+                bytes.extend_from_slice(&chunk);
+            }
+            let body: Value = serde_json::from_slice(&bytes).unwrap_or_default();
             let models = body["models"]
                 .as_array()
                 .or_else(|| body["data"].as_array())
-                .map_or(0, Vec::len);
-            json!({"reachable":true,"models":models})
+                .map(Vec::len);
+            json!({"reachable":models.is_some(),"models":models})
         }
         _ => json!({"reachable":false}),
     }
@@ -45,12 +56,13 @@ pub async fn report() -> Value {
             )
         })
         .collect();
-    let (ollama, lm_studio) = tokio::join!(
+    let (ollama, lm_studio, cli_proxy) = tokio::join!(
         local_server("http://127.0.0.1:11434/api/tags"),
-        local_server("http://127.0.0.1:1234/v1/models")
+        local_server("http://127.0.0.1:1234/v1/models"),
+        local_server("http://127.0.0.1:8317/v1/models")
     );
     let decision = if !supports.desktop_control {
-        "unavailable: no desktop adapter on this operating system"
+        "unavailable: no desktop adapter for this session"
     } else if prefs.local_only {
         "off: Device only"
     } else if !prefs.reflex {
@@ -63,7 +75,7 @@ pub async fn report() -> Value {
     let mut keys_present = keys.status();
     keys_present.insert("openrouter", keys.present("openrouter"));
     keys_present.insert("claude", keys.present("claude"));
-    json!({
+    let mut report = json!({
         "version": env!("CARGO_PKG_VERSION"),
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
@@ -71,15 +83,21 @@ pub async fn report() -> Value {
         "first_run": !dir.join("settings.json").is_file(),
         "supports": supports,
         "permissions": permissions,
+        "desktop": platform::host_report(),
         "executor": prefs.executor(),
         "voice": prefs.voice,
         "decision_2": decision,
         "incognito_shield": prefs.incognito_shield,
+        "client_yolo": prefs.client_yolo,
         "keys_present": keys_present,
         "key_sources": keys.sources(),
         "command_line_tools": clis,
-        "local_servers": {"ollama": ollama, "lm_studio": lm_studio},
-    })
+        "local_servers": {"ollama": ollama, "lm_studio": lm_studio, "cli_proxy": cli_proxy},
+    });
+    if cfg!(target_os = "linux") {
+        report["display_session"] = json!(platform::linux_session());
+    }
+    report
 }
 
 fn line(label: &str, value: impl std::fmt::Display) {
@@ -108,6 +126,9 @@ pub fn run(args: &[String]) -> i32 {
             report["arch"].as_str().unwrap_or_default()
         ),
     );
+    if let Some(session) = report["display_session"].as_str() {
+        line("Display session", session);
+    }
     line("Profile", report["profile"].as_str().unwrap_or_default());
     println!();
     for (label, key) in [
@@ -124,6 +145,33 @@ pub fn run(args: &[String]) -> i32 {
         line(label, yes(&report["supports"][key]));
     }
     println!();
+    let desktop = &report["desktop"];
+    if desktop.is_object() {
+        line(
+            "Compositor",
+            desktop["compositor"].as_str().unwrap_or("unknown"),
+        );
+        line(
+            "AT-SPI for browsers",
+            match desktop["accessibility_enabled"].as_bool() {
+                Some(true) => "on",
+                Some(false) => "off: turn on in Desktop setup",
+                None => "bus unavailable",
+            },
+        );
+        line(
+            "Double Escape stop",
+            if desktop["escape_stop"] == true {
+                "supported, checked again before input"
+            } else {
+                "unavailable"
+            },
+        );
+        if let Some(issue) = desktop["issue"].as_str() {
+            line("Next step", issue);
+        }
+        println!();
+    }
     if report["supports"]["desktop_control"] == true {
         let input_monitoring = report["permissions"]["monitor_allowed"] == true
             || report["permissions"]["monitor"] == true;
@@ -151,6 +199,14 @@ pub fn run(args: &[String]) -> i32 {
     line(
         "Incognito shield",
         if report["incognito_shield"] == true {
+            "on"
+        } else {
+            "off"
+        },
+    );
+    line(
+        "YOLO for clients",
+        if report["client_yolo"] == true {
             "on"
         } else {
             "off"
@@ -186,11 +242,17 @@ pub fn run(args: &[String]) -> i32 {
             tools.join(", ")
         },
     );
-    for (label, key) in [("Ollama", "ollama"), ("LM Studio", "lm_studio")] {
+    for (label, key) in [
+        ("Ollama", "ollama"),
+        ("LM Studio", "lm_studio"),
+        ("CLI proxy", "cli_proxy"),
+    ] {
         let server = &report["local_servers"][key];
         line(
             label,
-            if server["reachable"] == true {
+            if server["key_required"] == true {
+                "authentication required".into()
+            } else if server["reachable"] == true {
                 format!("running, {} models", server["models"])
             } else {
                 "not running".into()
@@ -198,4 +260,40 @@ pub fn run(args: &[String]) -> i32 {
         );
     }
     0
+}
+
+#[tokio::test]
+async fn diagnostics_contact_loopback_without_credentials_or_redirects() {
+    use axum::{
+        http::{HeaderMap, StatusCode},
+        routing::get,
+        Router,
+    };
+    let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let app = Router::new()
+        .route(
+            "/models",
+            get(|h: HeaderMap| async move {
+                if h.contains_key("authorization") || h.contains_key("x-api-key") {
+                    StatusCode::BAD_REQUEST
+                } else {
+                    StatusCode::UNAUTHORIZED
+                }
+            }),
+        )
+        .route(
+            "/redirect",
+            get(|| async { axum::response::Redirect::temporary("/models") }),
+        );
+    let task = tokio::spawn(async move { axum::serve(socket, app).await.unwrap() });
+    assert_eq!(
+        local_server(&format!("{url}/models")).await["key_required"],
+        true
+    );
+    assert_eq!(
+        local_server(&format!("{url}/redirect")).await["reachable"],
+        false
+    );
+    task.abort();
 }

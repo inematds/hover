@@ -1,5 +1,4 @@
-export const $ = (s) => document.querySelector(s)
-export const all = (s) => [...document.querySelectorAll(s)]
+export { $, all } from './dom.js'
 export const safe = (v) =>
   String(v ?? '')
     .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -109,7 +108,7 @@ const field = (prompt) =>
   `<input id="goal" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="4000" aria-label="Command" placeholder="${prompt}" required>`
 const widgetField = `<textarea id="goal" rows="1" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" maxlength="4000" aria-label="Command" placeholder="Ask anything" required></textarea>`
 const resume = `<button type="button" data-action="resume" class="resume" hidden>Resume</button>`
-const chatModel = `<button class="chat-model" data-action="codex-model" type="button" aria-haspopup="dialog" hidden><span>Codex</span>${icon('caret-down')}</button>`
+const chatModel = `<button class="chat-model" data-action="pick-model" type="button" aria-haspopup="dialog" hidden><span>Codex</span>${icon('caret-down')}</button>`
 const chatToolbar = `<div class="chat-toolbar">
   <button type="button" class="new-chat" data-action="new-chat">${icon('plus')}<span>New chat</span></button>
   ${select('chat-picker', { '': 'Current chat' }, 'Chat history')}
@@ -153,7 +152,7 @@ export function widget() {
     <button class="panel-only console-link" data-action="console" title="Open console" aria-label="Open console">${icon('squares-four')}<span>Console</span></button>
     <div class="mini-status"><span class="live-service" hidden></span>${status}${voiceTime}<button class="summary-open" data-grab type="button" data-action="show-conversation" aria-label="Show conversation"></button></div>
     ${chatModel}
-    ${wave}<div class="compact-timing" hidden></div><button class="latency panel-only" type="button" title="View timing for this step" disabled><span>Ready</span><span class="segments" hidden></span></button>
+    ${wave}<button type="button" class="hold-talk" hidden aria-pressed="false" title="Hold to talk for up to 30 seconds. Release to mute.">Hold to talk</button><div class="compact-timing" hidden></div><button class="latency panel-only" type="button" title="View timing for this step" disabled><span>Ready</span><span class="segments" hidden></span></button>
     ${mute + button('toggle-feed', 'chat-circle-text', 'Toggle conversation and actions', 'panel-only feed-toggle') + button('desktop-access', 'monitor', 'Desktop setup', 'panel-only widget-access') + button('connections', 'plugs-connected', 'Connections', 'panel-only widget-connections') + button('minimize', 'caret-down', 'Minimize controls', 'panel-only') + button('hide', 'x', 'Hide controls', 'panel-only')}
     ${resume}${stop}
     ${button('mic', 'phone-disconnect', 'End voice session', 'mini-only mini-end')}
@@ -167,12 +166,13 @@ export function overlay() {
   return `<h1 class="screen-reader">Current target</h1><div class="reticle"><i></i><i></i><i></i><i></i><span></span></div><div class="label" hidden></div>`
 }
 export function confirm() {
+  const pauseHint = 'If input pauses the task, choose Resume in the Hover widget. The original approval timer still applies.'
   return `<section class="confirm-card" role="alertdialog" aria-labelledby="action-title" aria-describedby="review-context reason risk-score">
   <div class="review-heading">${icon('shield-warning')} Review action <button data-action="details" type="button" class="details" aria-expanded="false" aria-controls="review-context">Details</button><span class="timer" role="timer"></span></div>
   <h1 id="action-title">Waiting for a target</h1>
   <div id="review-context" role="region" aria-label="Action details"></div>
   <div class="risk"><span id="reason">Check the request before continuing.</span><b id="risk-score"></b></div>
-  <div class="review-actions"><button data-action="cancel" class="soft" disabled>Cancel</button><button data-action="approve" class="primary" disabled>Approve once ${icon('arrow-right')}</button></div>
+  <div class="review-actions"><button data-action="cancel" class="soft" disabled>Cancel</button><button data-action="approve" class="primary" title="${pauseHint}" aria-description="${pauseHint}" disabled>Approve once ${icon('arrow-right')}</button></div>
 </section>`
 }
 export const fireIcon = '<img class="fire-icon" src="./firecrawl.png" alt="">'
