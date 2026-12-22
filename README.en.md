@@ -105,7 +105,7 @@ The `app/` folder was updated on December 22, 2026, with 61 changes from the ori
 
 We added no new features to the app code. The `app/` folder comes from the original project, with three small adjustments from us: a dummy test key generated on the fly, removal of README links to three documents we didn't copy, and omission of those documents. Here's what we added around the app:
 
-- **A short test of the actual app on a physical Windows 11 computer**, covering a ChatGPT subscription, the keyboard shortcut, chat, "Open Notepad", and the approval card. The project's test log still lists general Windows use as untested. It only records a test with sample windows. Our test didn't cover the safeguards or a long task.
+- **A short test of the actual app on a physical Windows 11 computer**, covering a ChatGPT subscription, the keyboard shortcut, chat, "Open Notepad", and the approval card. The project's test log still lists general Windows use as untested. It only records a test with sample windows. We couldn't measure the safeguards, and a longer task returned only text.
 - **A bug the project doesn't list:** the request in Portuguese didn't trigger an action ("abra o Bloco de Notas" only returned instructions). We found no rule for Portuguese in the 0.9.1 code.
 - **The Python kit**, which works with any agent. It compares 7 projects and provides the 5 questions to ask before a click, a repository score from 0 to 10, and an answer key for the voice test.
 - **A code analysis with file and line references**, including where the project's documentation and code disagree.

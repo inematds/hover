@@ -103,7 +103,7 @@ A pasta `app/` foi atualizada em 22/12/2026, com 61 alterações do projeto orig
 
 No código do app não criamos função nova: a pasta `app/` é a deles, com três ajustes pequenos nossos (uma chave falsa de teste montada na hora, o README sem os links de três documentos que não copiamos e esses documentos de fora). O que é nosso está em volta:
 
-- **Um teste curto do app real num Windows 11 de verdade**, com assinatura do ChatGPT, atalho, conversa, "Open Notepad" e cartão de aprovação. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste. O nosso não mediu os freios nem uma tarefa longa.
+- **Um teste curto do app real num Windows 11 de verdade**, com assinatura do ChatGPT, atalho, conversa, "Open Notepad" e cartão de aprovação. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste. Não medimos os freios, e uma tarefa mais longa voltou só com texto.
 - **Um defeito que eles não registram:** o pedido em português não virou ação ("abra o Bloco de Notas" voltou só com instruções). No código da 0.9.1 não achamos regra em português.
 - **O kit em Python**, que vale para qualquer agente: comparar 7 projetos, as 5 perguntas antes do clique, a nota de 0 a 10 do repositório e o gabarito do teste de voz.
 - **A análise do código com arquivo e linha**, inclusive onde a documentação deles e o código não batem.
