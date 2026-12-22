@@ -12,7 +12,7 @@ Observação de origem: o **open-skydive (Anil-matcha) é um derivado do FreeFal
 
 | | Hover | FreeFall | OpenSky | open-skydive (Anil-matcha) | open-skydive (Valen-Team) | open-skydive (Steelman-Labs) |
 |---|---|---|---|---|---|---|
-| 1. Controle de fato | macOS verificado; Windows experimental (nosso teste curto na 0.8.10); Linux só no Hyprland, em prévia | macOS; Win/Linux preview | macOS, Windows, Linux | macOS; Win/Linux só janela sem confirmação | macOS; Linux X11 verificado; Windows só simulado | Só macOS |
+| 1. Controle de fato | macOS verificado; Windows experimental (no nosso teste da 0.9.1, só agiu com a correção que está em `app/`); Linux só no Hyprland, em prévia | macOS; Win/Linux preview | macOS, Windows, Linux | macOS; Win/Linux só janela sem confirmação | macOS; Linux X11 verificado; Windows só simulado | Só macOS |
 | 2. Tipo de app | Tauri 2 (Rust) | Swift + Python + Rust | Electron | Swift + Python + Rust | Electron | Python + Qt |
 | 3. API | OpenAI, Anthropic, Gemini, OpenRouter | OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek | OpenAI, Google, OpenRouter, DeepSeek, Vercel | OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek | OpenAI, Anthropic, Gemini, OpenRouter, DeepSeek | Só Responses API |
 | 3. Assinatura | Codex + Claude Code | Codex | Codex | Codex + Claude Code | Codex | Não achei |

@@ -15,12 +15,14 @@ São 61 commits entre a nossa cópia antiga e a 0.9.1. Reconferimos no código o
 - Nenhum serviço de telemetria achado (busca por sentry, posthog, mixpanel, amplitude e segment). Ponte MCP só em `127.0.0.1` (`bridge.rs:127`).
 
 **Mudou**
-- **Tamanho:** `src-rust/src` foi de 32.165 para 40.433 linhas. O raio-x do kit segue em 8 de 10. Os 98 testes de JavaScript passaram aqui; os testes em Rust, não rodamos.
+- **Tamanho:** `src-rust/src` foi de 32.165 para 40.433 linhas. O raio-x do kit segue em 8 de 10. Os 98 testes de JavaScript passaram aqui; os testes em Rust passaram no Windows, com as correções descritas abaixo.
 - **Linux:** há um adaptador para o Hyprland (`src-rust/src/platform/linux/`, cerca de 4.600 linhas). O controle só liga com `HOVER_HYPRLAND_CONTROL=1`. As seções 1 e 7 abaixo, que dizem "Linux não clica", valem só para a 0.8.10. [CÓDIGO] [DOC] `docs/LINUX.md`
 - **Windows:** só abre programas reconhecidos [DOC]; não usa print nem OCR quando a leitura da janela falha ou vem parcial (`platform/windows.rs`, função `observe`) [CÓDIGO]. Lotes de abas, telas, janelas e comandos do sistema seguem desligados (`platform/mod.rs`) [CÓDIGO].
 - **Celular:** serviço novo em `src-rust/src/phone.rs`, só em `127.0.0.1` e em porta temporária; chega ao telefone pelo Tailscale Serve. O telefone só pede o clique; quem aprova é o computador. [CÓDIGO] [DOC]
 - **Instaladores:** as versões publicadas trazem DMG e EXE. O do Mac é assinado e notarizado [DOC]. Nos dois EXE da 0.9.1 não há assinatura (campo de certificado vazio no arquivo). Os três batem com o SHA-256 e com o atestado do GitHub. A seção 8, que fala em build sem assinatura e sem release, vale para a 0.8.10.
 - **Opção nova de risco:** "Skip routine approvals in YOLO", desligada de fábrica, dispensa o cartão em passo de rotina pedido por outro programa (MCP). A frase "pedido MCP sempre leva cartão" vale com ela desligada. [CÓDIGO] `guard.rs:408`
+- **Defeito que achamos rodando no Windows 11 (22/12/2026):** `foreground()` em `platform/windows.rs` lê a janela ativa logo depois de `SetForegroundWindow`. Medimos um intervalo de 0,8 a 0,9 ms em que `GetForegroundWindow` devolve vazio; o `GetWindow` seguinte falha com 0x80070578 e a ação para (6 de 6 tentativas). A nossa cópia espera até 250 ms. Segundo ponto: o campo do Bloco de Notas do Windows 11 é do tipo `Document`, e o original só aceita `Edit` e `ComboBox`; a nossa cópia aceita `Document` fora de navegador, se ele recebe foco e permite escrita. Com as duas mudanças, os 327 testes em Rust passaram no Windows (7 ignorados pelo projeto) e o `windows_check` deu 3 PASS. [CÓDIGO]
+- **Português:** sem o Decision 2, pedido em português vai para a conversa, não para a ação; as regras locais são em inglês. Texto com quebra de linha é recusado ("Only plain text is accepted").
 - **Autoria:** 100 commits de 5 pessoas; 84 são do mesmo mantenedor.
 
 ---

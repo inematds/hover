@@ -361,7 +361,7 @@
 <ul class="fatos">
 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>The app is free and open source (MIT license). You choose which AI it uses.</span></li>
 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>It works best on Mac. Installers are available for Mac and Windows. The Windows version is still experimental.</span></li>
-<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>We read the code, ran the kit (66 tests passed), and ran a short test of Hover 0.8.10 on a physical Windows 11 computer.</span></li>
+<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>We read the code, ran the kit (66 tests passed), and tested Hover on a physical Windows 11 computer, where we fixed a bug that kept it from clicking.</span></li>
 </ul>
 </div>
 <figure class="f1"><img alt="Glass command bar floating above app windows" height="619" src="../assets/hero.jpg" width="1100"/></figure>
@@ -389,7 +389,7 @@
 <tr><th>How you talk to it</th><td>voice or text</td><td>duplex voice that can listen while it speaks (Fish Audio or Gemini, billed by usage)</td></tr>
 <tr><th>Remembers what worked</th><td>no</td><td>saved workflows after 2 successful runs</td></tr>
 <tr><th>Ready-to-use installer</th><td>yes</td><td>yes, signed on Mac and unsigned on Windows</td></tr>
-<tr><th>Operating systems</th><td>Mac</td><td>Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover chatted, opened Notepad, and asked for approval to click. On Linux, there's only a preview for Hyprland.)</td></tr>
+<tr><th>Operating systems</th><td>Mac</td><td>Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover could click and type only after we applied our fix, which is in app/. On Linux, there's only a preview for Hyprland.)</td></tr>
 </tbody>
 </table>
 </div>
@@ -678,7 +678,7 @@
 
 <div class="questao">
 <h3 class="q-tit"><span>3</span>Does it work on my computer?</h3>
-<p class="sub">The project has verified on-screen control only on Mac. Windows support is experimental, and Linux support is available as a preview on Hyprland.</p>
+<p class="sub">The project tested on-screen control only on Mac. Windows support is experimental, and Linux support is available as a preview on Hyprland.</p>
 <figure class="largo"><img alt="Three laptops with screens fully lit, half lit, and off" height="428" loading="lazy" src="../assets/img-12-plataformas.jpg" width="760"/></figure>
 <div class="duas">
 <div class="bloco">
@@ -687,7 +687,7 @@
 </div>
 <div class="bloco">
 <h3>Windows and Linux</h3>
-<p>On Windows, we ran a short test on a physical computer. Hover chatted, opened Notepad, and asked for approval before clicking. A longer task returned only text. On Linux, version 0.9.1 can only click on Hyprland, through a preview feature you need to turn on. For other desktop environments, the kit's comparison shows which apps can click: OpenSky and Valen-Team's open-skydive.</p>
+<p>On Windows, we tested Hover on a physical computer. The original version stopped with an error when it tried to click in another app. With the fix we put in the app/ folder, Hover clicked and typed, and the pause and stop controls worked. On Linux, version 0.9.1 can only click on Hyprland, through a preview feature you need to turn on. For other desktop environments, the kit's comparison shows which apps can click: OpenSky and Valen-Team's open-skydive.</p>
 </div>
 </div>
 <p class="analogia"><b>Like in everyday life:</b> A new car has rolled off the assembly line for one city. Everywhere else, it’s still being tested.</p>
@@ -734,7 +734,7 @@
 <ul class="lista">
 <li><div><strong>That you can trust Hover.</strong><span>The X-ray checks whether you can inspect the code. It can’t tell you what the program will do on your computer.</span></div></li>
 <li><div><strong>That a saved workflow makes everything faster.</strong><span>The project hasn’t measured how much time it saves.</span></div></li>
-<li><div><strong>That Hover clicks reliably on Windows or Linux.</strong><span>The project itself has verified this only on Mac.</span></div></li>
+<li><div><strong>That Hover clicks reliably on Windows or Linux.</strong><span>The project tested this only on Mac. We tested it on one Windows computer with our fix.</span></div></li>
 </ul>
 </div>
 </div>
@@ -743,13 +743,13 @@
 <section id="instalar"><div class="wrap">
 <p class="kicker">Install</p>
 <h2>How to install Hover on Mac, Windows, and Linux</h2>
-<p class="sub">On Mac and Windows, you can download the installer from the <a href="https://github.com/promptadvisers/hover/releases/latest" target="_blank" rel="noopener">original project's releases page</a>. According to the project, the Mac installer is signed and the Windows installer is unsigned. You can also build Hover from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.9.1 documentation and source code. <strong>We ran Hover only on a physical Windows 11 computer in a short test on December 20, 2026, using version 0.8.10 (results below). We didn't test it on Mac or Linux.</strong> Use a test account on your computer and keep your banking and email apps closed.</p>
+<p class="sub">On Mac and Windows, you can download the installer from the <a href="https://github.com/promptadvisers/hover/releases/latest" target="_blank" rel="noopener">original project's releases page</a>. According to the project, the Mac installer is signed and the Windows installer is unsigned. You can also build Hover from the source code in the app/ folder. The first build takes 5 to 10 minutes and uses about 4 GB. These steps come from the Hover 0.9.1 documentation and source code. <strong>On Windows, build from source if you can. The official 0.9.1 installer doesn't include our fix.</strong> We ran Hover only on a physical Windows 11 computer in short tests on December 20 and 22, 2026 (results below). We didn't test it on Mac or Linux. Use a test account on your computer and keep your banking and email apps closed.</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th></th><th>Mac (14 or later)</th><th>Windows 10 and 11</th><th>Linux</th></tr></thead>
 <tbody>
-<tr><th>Clicks and types in other apps</th><td>yes</td><td>In our test, Hover opened Notepad and asked for approval to click. A longer task didn't run.</td><td>only on Hyprland, with a preview you can turn on</td></tr>
-<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>The code is ready. We couldn't measure its behavior in our test.</td><td>only in the Hyprland preview, without testing on a physical keyboard and mouse</td></tr>
+<tr><th>Clicks and types in other apps</th><td>yes</td><td>In our test, this worked only with the fix in app/. The original version failed on all 6 attempts.</td><td>only on Hyprland, with a preview you can turn on</td></tr>
+<tr><th>Pauses when you move the mouse, stops when you press Esc twice</th><td>yes</td><td>yes in our test with simulated mouse and keyboard input</td><td>only in the Hyprland preview, without testing on a physical keyboard and mouse</td></tr>
 <tr><th>Chat, search, images, and MCP bridge</th><td>yes</td><td>Chat worked in our test. Search, images, and the MCP bridge were untested.</td><td>expected to work, unverified</td></tr>
 <tr><th>Where it stores keys</th><td>Keychain</td><td>Credential Manager</td><td>only in environment variables or ~/.env</td></tr>
 </tbody>
@@ -784,9 +784,9 @@ npm run dev</pre></div>
 npm ci --ignore-scripts --no-audit --no-fund
 npm run dev</pre></div>
 <p class="mut">In PowerShell, if the script execution policy blocks npm, use npm.cmd instead of npm.</p>
-<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. On Windows, Hover only opens programs it recognizes. In our test, screen control only partially worked, so expect surprises.</p>
-<p class="mut"><strong>Our test on a physical Windows 11 computer (December 20, 2026, version 0.8.10).</strong> We used a test account, Safety mode, and Codex through the ChatGPT subscription. Here's what the screenshots showed:</p>
-<ul class="mut" style="margin:8px 0 0 18px;line-height:1.55"><li>The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it.</li><li>Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected. When asked "what is 2 + 2?", it replied "2 + 2 = 4."</li><li>"Open Notepad" opened Notepad. The same request in Portuguese ("abra o Bloco de Notas") returned only instructions for how to do it.</li><li>"type hello in Notepad" displayed an approval card (target: Notepad's new tab button, risk: 20%). We didn't approve it, and the request expired without any action.</li><li>A longer task involving the numbers 1 through 40 returned only text. As a result, we couldn't test pausing by moving the mouse or pressing Esc twice.</li><li>The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.</li></ul>
+<p class="mut">Unlike on Mac, there are no permissions to grant. Some features are disabled on Windows: batch tab operations, display controls, window commands, and system commands. On Windows, Hover only opens programs it recognizes.</p>
+<p class="mut"><strong>Our test on a physical Windows 11 computer (December 22, 2026, version 0.9.1).</strong> We used a test account, Safety mode, and Codex through the ChatGPT subscription on a single computer:</p>
+<ul class="mut" style="margin:8px 0 0 18px;line-height:1.55"><li>The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it. Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected, and Hover answered questions.</li><li><strong>The original version couldn't act in another app:</strong> All 6 attempts to click or type stopped with the error "Invalid window handle". When switching windows, Windows goes about one millisecond without an active window, and Hover gave up at that point. Opening Notepad ("Open Notepad") worked.</li><li><strong>Hover could act with our fix:</strong> It clicked the requested button, typed "hello" into a field and into Notepad, and completed a task with 3 clicks in order. Hover always asked for approval before typing. It also asked for approval for one of the clicks.</li><li><strong>The pause and stop controls worked:</strong> Pressing Esc twice stopped the task while Hover was thinking, while the approval card was open, and partway through the 3-click task. Moving the mouse paused Hover, and the Resume button let it continue. Moving the mouse doesn't pause Hover while the approval card is open. A program simulated the mouse and keyboard input.</li><li><strong>What didn't work:</strong> A request in Portuguese ("escreva ola no Bloco de Notas") returns only instructions, and Hover rejects multiline text. Make the request in English and start with the verb: "type hello in Notepad".</li><li>With our fix, all 327 of the project's Rust tests passed, along with its test with windows on Windows. The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.</li></ul>
 </div>
 <div class="bloco">
 <h3>Linux (preview, clicking only on Hyprland)</h3>
@@ -810,7 +810,7 @@ npm run dev</pre></div>
 <li><p><strong>Connect a model.</strong> In Console &gt; Connections &gt; Execution, choose Codex (sign in with ChatGPT) or Claude Code (sign in with Claude). Both use your subscription through the official software installed on your computer. You can also use an API key or a local model (Ollama, LM Studio). Small models tend to plan poorly.</p></li>
 <li><p><strong>Open the bar.</strong> On Mac, press Option + Space. On Windows and Linux, press Ctrl + Alt + Space. If another app uses the shortcut, click the Hover icon in the menu bar (in the system tray on Windows).</p></li>
 <li><p><strong>First request:</strong> For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac (ask in English, since our request in Portuguese didn’t trigger an action in our test). On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.</p></li>
-<li><p><strong>Pause and stop:</strong> On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task, even while Hover is still deciding what to do. These safeguards are implemented on Windows but haven't been verified. On Linux, they're available only in the Hyprland preview. If Hover pauses after you say yes, choose Resume within 45 seconds. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.</p></li>
+<li><p><strong>Pause and stop (on Mac and Windows, and only in the Hyprland preview on Linux):</strong> Moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task, even while Hover is still deciding what to do. If Hover pauses after you say yes, choose Resume within 45 seconds. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.</p></li>
 <li><p><strong>Use the Console for bigger tasks.</strong> Web search requires a Firecrawl key, and generating images in Studio requires a Google AI Studio key.</p></li>
 <li><p><strong>Voice is optional.</strong> Use Fish Audio with a Fish key or Gemini Live with a Google key. You can use text without a key. Wear headphones when using voice. You can test your microphone first. Calls start with the microphone on. To use the Hold to talk button, first turn on Start calls muted in Connections &gt; Voice.</p></li>
 <li><p><strong>Save a workflow.</strong> When a task succeeds twice, Hover offers to save the steps. The saved steps guide the next run. You still have to approve actions yourself, and we haven’t measured any speed gains.</p></li>
@@ -873,7 +873,7 @@ npm run dev</pre></div>
 <p class="kicker">Questions</p>
 <h2>Questions before you get started</h2>
 <div class="faq">
-<details><summary>Did you test Hover?</summary><p>Only partly. We read the code, ran the kit, and briefly tested Hover 0.8.10 on a Windows 11 computer. It chatted, opened Notepad, and asked for approval before clicking. We didn’t test version 0.9.1 on a computer, Hover on Mac or Linux, or Skydive.</p></details>
+<details><summary>Did you test Hover?</summary><p>Only partly. We read the code, ran the kit, and tested Hover on a real Windows 11 computer. The original version chatted and opened Notepad, but it couldn’t click or type in another program. With our fix, it could do both, and the controls for stopping it worked. We didn’t test Hover on Mac or Linux, or Skydive.</p></details>
 <details><summary>Is Hover made by OpenAI?</summary><p>No. It’s an open-source project by a different developer. It does the same kind of work as Skydive. The app/ folder in this repository contains a copy of Hover’s open-source code under the MIT license.</p></details>
 <details><summary>Do I need to know how to code?</summary><p>You can understand and run the kit by pasting the prompt into your AI. Hover has installers for Mac and Windows, with Windows support still experimental. On Linux, you need to build the app from source. Your AI can guide you one step at a time.</p></details>
 <details><summary>What is YOLO mode?</summary><p>YOLO mode skips the approval card for actions you request, including purchases. Safety mode is the default and gives you 45 seconds to approve.</p></details>

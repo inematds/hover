@@ -29,7 +29,7 @@ Este repositorio incluye:
 | `voz` | prueba de voz que se ejecuta sin tu intervención: un agente hace de usuario y el kit verifica las respuestas esperadas |
 | `raiox` | puntuación de 0 a 10 para cualquier repositorio de un agente antes de instalarlo (mide qué tan verificable es) |
 
-> **Leímos** el código de Hover y de los demás proyectos, y ejecutamos el kit. Solo probamos Hover en una prueba breve en una computadora real con Windows 11, con la versión 0.8.10. No probamos Skydive.
+> **Leímos** el código de Hover y de los demás proyectos, y ejecutamos el kit. Solo probamos Hover en una computadora real con Windows 11, en pruebas breves con las versiones 0.8.10 y 0.9.1. No probamos Skydive.
 > Las cifras de velocidad y costo citadas provienen del propio proyecto, que las midió en una Mac durante un período de prueba.
 
 ## 📖 Guía de uso
@@ -63,7 +63,7 @@ prueba de la computadora, en modo Seguridad y con la opción de detenerlo presio
 | Recuerda cómo lo hizo | no | flujos guardados después de 2 ejecuciones correctas |
 | Cómo encuentra el botón | modelo propio | lee las etiquetas de la ventana; Decision 2 de Google responde 5 preguntas por clic |
 | Instalador firmado | sí | en Mac, sí (desde la versión 0.8.12); en Windows hay instalador, sin firma |
-| Sistemas | Mac | Mac (Windows experimental: en nuestra prueba en una computadora con Windows 11, conversó, abrió el Bloc de notas y pidió aprobación para hacer clic; en Linux solo hay una vista previa en Hyprland que tienes que activar) |
+| Sistemas | Mac | Mac (Windows experimental: en nuestra prueba en una computadora real con Windows 11, solo hizo clic y escribió después de aplicar nuestra corrección, que está en app/; en Linux solo hay una vista previa en Hyprland que tienes que activar) |
 
 ## Hover × los demás proyectos de código abierto (revisados el 20/12/2026; Hover, el 22/12/2026)
 
@@ -101,9 +101,10 @@ La carpeta `app/` se actualizó el 22/12/2026 con 61 cambios del proyecto origin
 
 ## Qué tiene este repositorio que no tiene el proyecto original
 
-No agregamos funciones al código de la app. La carpeta `app/` es la del proyecto original, con tres ajustes pequeños que hicimos: una clave de prueba ficticia que se genera en el momento, el README sin los enlaces a tres documentos que no copiamos y la exclusión de esos documentos. Nuestros aportes están en el resto del repositorio:
+La carpeta `app/` contiene el código del proyecto original, con dos correcciones nuestras para Windows y tres ajustes pequeños: una clave de prueba ficticia que se genera en el momento, el README sin los enlaces a tres documentos que no copiamos y la exclusión de esos documentos. Estos son nuestros aportes:
 
-- **Una prueba breve de la app en una computadora real con Windows 11**, con suscripción a ChatGPT, atajo de teclado, conversación, "Open Notepad" y tarjeta de aprobación. El registro de pruebas del proyecto todavía indica que el uso general en Windows está pendiente de prueba. Solo documenta una prueba con ventanas de prueba. No pudimos medir los controles de pausa y detención, y una tarea más larga solo devolvió texto.
+- **Dos correcciones para Windows**, en `app/src-rust/src/platform/windows.rs`: esperar a que termine el cambio de ventana en vez de abandonar la acción (sin este cambio, en nuestra prueba no hizo clic ni escribió en otro programa) y reconocer el área de texto del Bloc de notas de Windows 11.
+- **Una prueba de la app en una computadora real con Windows 11**, con suscripción a ChatGPT, conversación, clics, escritura, tarjeta de aprobación y controles de pausa y detención. El registro de pruebas del proyecto todavía indica que el uso general en Windows está pendiente de prueba. Solo documenta una prueba con ventanas de prueba.
 - **Un problema que el proyecto no registra:** la solicitud en portugués no se convirtió en una acción ("abra o Bloco de Notas" solo devolvió instrucciones). En el código de la 0.9.1 no encontramos ninguna regla en portugués.
 - **El kit en Python**, que sirve para cualquier agente: la comparación de 7 proyectos, las 5 preguntas antes de hacer clic, la puntuación de 0 a 10 del repositorio y las respuestas esperadas de la prueba de voz.
 - **El análisis del código con archivo y línea**, incluso donde la documentación del proyecto y el código no coinciden.
@@ -131,7 +132,7 @@ No agregamos funciones al código de la app. La carpeta `app/` es la del proyect
 
 ## Instalar Hover en cada sistema
 
-Hay dos opciones. **Instalador listo para usar** (Mac y Windows): descárgalo en la [página de versiones del proyecto original](https://github.com/promptadvisers/hover/releases/latest). **Compilar el código** de la carpeta `app/`: la primera compilación tarda de 5 a 10 minutos y ocupa unos 4 GB. En Linux es la única opción. Los pasos de abajo se basan en la documentación y el código de Hover 0.9.1. **Solo probamos Hover en una computadora real con Windows 11, en una prueba breve el 20/12/2026, compilando la versión 0.8.10 (resultado abajo). No lo probamos en Mac ni en Linux. Todavía no repetimos la prueba con la versión 0.9.1.** Usa una cuenta de prueba en tu equipo y mantén cerrados el correo y cualquier sesión de banca en línea.
+Hay dos opciones. **Instalador listo para usar** (Mac y Windows): descárgalo en la [página de versiones del proyecto original](https://github.com/promptadvisers/hover/releases/latest). **Compilar el código** de la carpeta `app/`: la primera compilación tarda de 5 a 10 minutos y ocupa unos 4 GB. En Linux es la única opción y **en Windows es la que recomendamos**, porque el instalador oficial de la versión 0.9.1 no incluye nuestra corrección. Los pasos de abajo se basan en la documentación y el código de Hover 0.9.1. **Solo probamos Hover en una computadora real con Windows 11, en pruebas breves los días 20 y 22 de diciembre de 2026, siempre compilando el código (resultado abajo). No lo probamos en Mac ni en Linux.** Usa una cuenta de prueba en tu equipo y mantén cerrados el correo y cualquier sesión de banca en línea.
 
 | Instalador de la versión 0.9.1 | Firma del fabricante | Qué verificamos el 22/12/2026 |
 |---|---|---|
@@ -142,8 +143,8 @@ No abrimos ni instalamos esos archivos. Para verificar tu descarga, sigue las in
 
 | | Mac (14 o posterior) | Windows 10 y 11 | Linux |
 |---|---|---|---|
-| Hace clic y escribe en otras apps | sí | En nuestra prueba, abrió el Bloc de notas y pidió aprobación para hacer clic. Una tarea más larga no se ejecutó. | solo en Hyprland, mediante una función preliminar que tienes que activar. El proyecto la probó con ventanas de prueba |
-| Se pausa al mover el mouse y se detiene al presionar Esc dos veces | sí | El código está listo. En nuestra prueba no pudimos medir su funcionamiento. | solo en la versión preliminar para Hyprland, sin verificar con un teclado y un mouse reales |
+| Hace clic y escribe en otras apps | sí | En nuestra prueba, solo funcionó con la corrección que está en `app/`. La versión original falló en los 6 intentos. | solo en Hyprland, mediante una función preliminar que tienes que activar. El proyecto la probó con ventanas de prueba |
+| Se pausa al mover el mouse y se detiene al presionar Esc dos veces | sí | sí en nuestra prueba, con mouse y teclado simulados | solo en la versión preliminar para Hyprland, sin verificar con un teclado y un mouse reales |
 | Chat, búsqueda, Studio, puente MCP | sí | El chat funcionó en nuestra prueba. Nadie verificó la búsqueda, Studio ni el puente MCP | se espera que funcione, sin verificar |
 | Dónde guarda las claves | Keychain | Administrador de credenciales | solo en una variable de entorno o en `~/.env` |
 
@@ -184,14 +185,14 @@ No abrimos ni instalamos esos archivos. Para verificar tu descarga, sigue las in
 4. A diferencia de Mac, no hay que otorgar permisos. Algunas funciones están desactivadas en Windows: operaciones por lotes en pestañas, control de monitores, comandos de ventana y comandos del sistema. Desde la versión 0.9.0, Hover solo abre en Windows los programas que reconoce. Si no abre un programa, ábrelo tú y vuelve a hacer la solicitud.
 5. Para generar un instalador sin firma (SmartScreen mostrará un aviso), ejecuta `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
 
-**Nuestra prueba en una computadora con Windows 11 (20/12/2026, versión 0.8.10).** Usamos una cuenta de prueba, el modo Seguridad y Codex como motor mediante la suscripción a ChatGPT. Esto es lo que mostraron las capturas de pantalla:
+**Nuestra prueba en una computadora real con Windows 11 (22/12/2026, versión 0.9.1).** Usamos una cuenta de prueba, el modo Seguridad y Codex como motor mediante la suscripción a ChatGPT, todo en una sola computadora. Hicimos una primera prueba el 20/12 con la versión 0.8.10.
 
-- Compiló con Node 24, Rust 1.100 y Visual Studio Build Tools 2022. En PowerShell, la política de ejecución de scripts bloqueó npm. Usar npm.cmd resolvió el problema.
-- Ctrl + Alt + Espacio abrió la barra con Codex y el modo Seguridad (Safety) ya activado. Respondió preguntas: "what is 2 + 2?" → "2 + 2 = 4."
-- "Open Notepad" abrió el Bloc de notas. Al hacer la misma solicitud en portugués ("abra o Bloco de Notas"), solo devolvió instrucciones para hacerlo.
-- "type hello in Notepad" mostró la tarjeta de aprobación (objetivo: el botón de nueva pestaña del Bloc de notas, riesgo del 20 %). No dimos la aprobación y la solicitud expiró sin que Hover actuara.
-- Una tarea más larga (los números del 1 al 40) solo devolvió texto. Por eso no pudimos medir la pausa al mover el mouse ni la respuesta al presionar Esc dos veces.
-- La barra de Hover no aparece en las capturas de pantalla, salvo si se usa HOVER_ALLOW_CAPTURE=1.
+- Compiló con Node 24, Rust 1.100 y Visual Studio Build Tools 2022. En PowerShell, la política de ejecución de scripts bloqueó npm. Usar npm.cmd resolvió el problema. Ctrl + Alt + Espacio abrió la barra con Codex y el modo Seguridad (Safety) ya activado, y Hover respondió preguntas.
+- **En la versión original, Hover no pudo actuar en otro programa:** en los 6 intentos de hacer clic o escribir, se detuvo con el mensaje "O identificador da janela é inválido". Al cambiar de ventana, Windows se queda cerca de un milisegundo sin una ventana activa, y Hover abandonaba la acción en ese instante. Abrir el Bloc de notas ("Open Notepad") funcionó.
+- **Con nuestra corrección, Hover sí pudo actuar:** hizo clic en el botón solicitado, escribió "hello" en un campo y en el Bloc de notas, y completó una tarea de 3 clics en el orden indicado. Siempre pidió aprobación para escribir y también la pidió para uno de los clics.
+- **Los controles de pausa y detención funcionaron:** presionar Esc dos veces detuvo la tarea mientras Hover decidía qué hacer, con la tarjeta abierta y en medio de los 3 clics. Mover el mouse puso la tarea en pausa y el botón Resume la reanudó. Con la tarjeta abierta, mover el mouse no pone la tarea en pausa. Un programa simuló el uso del mouse y el teclado.
+- **Lo que no funcionó:** la solicitud en portugués ("escreva ola no Bloco de Notas") solo devuelve instrucciones, y Hover rechaza el texto de varias líneas. Haz la solicitud en inglés y empieza por el verbo: "type hello in Notepad".
+- Con nuestra corrección aplicada, pasaron las 327 pruebas en Rust del proyecto y su prueba con ventanas en Windows. La barra de Hover no aparece en las capturas de pantalla, salvo si se usa HOVER_ALLOW_CAPTURE=1.
 
 ### Linux (versión preliminar con clics solo en Hyprland)
 
@@ -216,7 +217,7 @@ No abrimos ni instalamos esos archivos. Para verificar tu descarga, sigue las in
    - **Device only** mantiene las solicitudes al modelo en tu equipo.
 2. **Abre la barra.** En Mac, presiona <kbd>Option</kbd> + <kbd>Espacio</kbd>. En Windows y Linux, presiona <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Espacio</kbd>. Si otro programa ya usa el atajo, cámbialo con `HOVER_SHORTCUT="Ctrl+Shift+H"` o haz clic en el ícono de la barra de menús (en Windows, la bandeja del sistema).
 3. **Primera solicitud:** Para tu primera solicitud, usa el modo Seguridad (Safety en la app). En Mac, pide "Open Notes" y luego "type hello" (haz la solicitud en inglés: en nuestra prueba, la solicitud en portugués no se convirtió en una acción). En Windows y Linux, empieza con una pregunta por escrito. Antes de enviar, comprar, eliminar o cambiar el acceso, aparece una tarjeta y tienes 45 segundos para aprobar o cancelar la acción.
-4. **Controles de pausa y detención (disponibles en Mac, con código sin verificar en Windows y solo en la versión preliminar de Hyprland en Linux):** mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea. Desde la versión 0.9.0, el botón de detener y la opción de presionar Esc dos veces también funcionan mientras Hover decide qué hacer. Si Hover se pone en pausa después de que apruebes la acción, elige Resume dentro de los 45 segundos. Hover vuelve a verificar el objetivo antes de actuar. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.
+4. **Controles de pausa y detención (disponibles en Mac y Windows, y en Linux solo en la versión preliminar de Hyprland):** mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea. Desde la versión 0.9.0, el botón de detener y la opción de presionar Esc dos veces también funcionan mientras Hover decide qué hacer. Si Hover se pone en pausa después de que apruebes la acción, elige Resume dentro de los 45 segundos. Hover vuelve a verificar el objetivo antes de actuar. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.
 5. **Haz tareas más complejas en Console.** Puedes buscar en la web (requiere una clave de Firecrawl), exportar una tabla o generar una imagen en Studio (requiere una clave de Google AI Studio).
 6. **Usa la voz si quieres.** Puedes usar Fish Audio (con una clave de Fish) o Gemini Live (con una clave de Google). Sin clave, puedes seguir usando Hover por texto.
    Usa audífonos. Antes de la llamada, puedes probar el micrófono. Para usar el botón que mantienes presionado

@@ -29,7 +29,7 @@ Este repositório traz:
 | `voz` | teste de voz que roda sem você: um agente faz o papel do usuário e o kit confere o gabarito |
 | `raiox` | nota de 0 a 10 para qualquer repositório de agente, antes de instalar (mede se dá para conferir) |
 
-> A gente **leu** o código do Hover e dos outros, e rodou o kit. O Hover, rodamos só num teste curto num Windows 11 real, na versão 0.8.10. O Skydive, não testamos.
+> A gente **leu** o código do Hover e dos outros, e rodou o kit. O Hover, rodamos só num Windows 11 real, em testes curtos das versões 0.8.10 e 0.9.1. O Skydive, não testamos.
 > Os números de velocidade e custo citados são do próprio projeto, medidos num Mac e numa janela de teste.
 
 ## 📖 Guia de uso
@@ -63,7 +63,7 @@ teste do computador, no modo Segurança e com a tecla Esc duas vezes como freio.
 | Lembra como fez | não | fluxos salvos depois de 2 acertos |
 | Como acha o botão | modelo próprio | lê os rótulos da janela; o Decision 2 do Google responde 5 perguntas por clique |
 | Instalador assinado | sim | no Mac, sim (desde a 0.8.12); no Windows há instalador, sem assinatura |
-| Sistemas | Mac | Mac (Windows experimental: no nosso teste num Windows 11 real ele conversou, abriu o Bloco de Notas e pediu aprovação para clicar; no Linux, só uma prévia no Hyprland, que você precisa ligar) |
+| Sistemas | Mac | Mac (Windows experimental: no nosso teste num Windows 11 real, ele só clicou e digitou depois de uma correção nossa, que está em app/; no Linux, só uma prévia no Hyprland, que você precisa ligar) |
 
 ## Hover × os outros abertos (lido em 20/12/2026; Hover em 22/12/2026)
 
@@ -101,9 +101,10 @@ A pasta `app/` foi atualizada em 22/12/2026, com 61 alterações do projeto orig
 
 ## O que este repositório tem e o projeto original não
 
-No código do app não criamos função nova: a pasta `app/` é a deles, com três ajustes pequenos nossos (uma chave falsa de teste montada na hora, o README sem os links de três documentos que não copiamos e esses documentos de fora). O que é nosso está em volta:
+A pasta `app/` é o código deles, com duas correções nossas para o Windows e três ajustes pequenos (uma chave falsa de teste montada na hora, o README sem os links de três documentos que não copiamos e esses documentos de fora). O que é nosso:
 
-- **Um teste curto do app real num Windows 11 de verdade**, com assinatura do ChatGPT, atalho, conversa, "Open Notepad" e cartão de aprovação. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste. Não medimos os freios, e uma tarefa mais longa voltou só com texto.
+- **Duas correções para o Windows**, em `app/src-rust/src/platform/windows.rs`: esperar a troca de janela em vez de desistir (sem isso, ele não clicou nem digitou em outro programa no nosso teste) e reconhecer a área de texto do Bloco de Notas do Windows 11.
+- **Um teste do app real num Windows 11 de verdade**, com assinatura do ChatGPT, conversa, cliques, digitação, cartão de aprovação e os freios. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste.
 - **Um defeito que eles não registram:** o pedido em português não virou ação ("abra o Bloco de Notas" voltou só com instruções). No código da 0.9.1 não achamos regra em português.
 - **O kit em Python**, que vale para qualquer agente: comparar 7 projetos, as 5 perguntas antes do clique, a nota de 0 a 10 do repositório e o gabarito do teste de voz.
 - **A análise do código com arquivo e linha**, inclusive onde a documentação deles e o código não batem.
@@ -131,7 +132,7 @@ No código do app não criamos função nova: a pasta `app/` é a deles, com tr�
 
 ## Instalar o Hover em cada sistema
 
-Há dois caminhos. **Instalador pronto** (Mac e Windows): baixe na [página de versões do projeto original](https://github.com/promptadvisers/hover/releases/latest). **Compilar o código** da pasta `app/`: a primeira vez leva de 5 a 10 minutos e ocupa uns 4 GB; no Linux é o único jeito. Os passos abaixo saem da documentação e do código do Hover 0.9.1. **Rodamos o Hover só num Windows 11 real, num teste curto em 20/12/2026, compilando a versão 0.8.10 (resultado abaixo); no Mac e no Linux, não. Ainda não repetimos o teste na 0.9.1.** Use uma conta de teste do computador, sem banco e e-mail abertos.
+Há dois caminhos. **Instalador pronto** (Mac e Windows): baixe na [página de versões do projeto original](https://github.com/promptadvisers/hover/releases/latest). **Compilar o código** da pasta `app/`: a primeira vez leva de 5 a 10 minutos e ocupa uns 4 GB; no Linux é o único jeito, e **no Windows é o que recomendamos**, porque o instalador oficial da 0.9.1 não tem a nossa correção. Os passos abaixo saem da documentação e do código do Hover 0.9.1. **Rodamos o Hover só num Windows 11 real, em testes curtos em 20/12 e 22/12/2026, sempre compilando o código (resultado abaixo); no Mac e no Linux, não.** Use uma conta de teste do computador, sem banco e e-mail abertos.
 
 | Instalador da 0.9.1 | Assinatura do fabricante | O que conferimos em 22/12/2026 |
 |---|---|---|
@@ -142,8 +143,8 @@ Não abrimos nem instalamos esses arquivos. Para conferir o seu download, siga [
 
 | | Mac (14 ou mais novo) | Windows 10 e 11 | Linux |
 |---|---|---|---|
-| Clica e digita nos outros apps | sim | no nosso teste: abriu o Bloco de Notas e pediu aprovação para clicar; uma tarefa mais longa não rodou | só no Hyprland, em prévia que você liga; o projeto testou com janelas de teste |
-| Pausa ao mexer o mouse, para com Esc duas vezes | sim | código pronto; no nosso teste não deu para medir | só na prévia do Hyprland, sem conferência com teclado e mouse de verdade |
+| Clica e digita nos outros apps | sim | no nosso teste, só com a correção que está em `app/`; no original, falhou nas 6 tentativas | só no Hyprland, em prévia que você liga; o projeto testou com janelas de teste |
+| Pausa ao mexer o mouse, para com Esc duas vezes | sim | sim no nosso teste, com mouse e teclado simulados | só na prévia do Hyprland, sem conferência com teclado e mouse de verdade |
 | Conversa, pesquisa, Studio, ponte MCP | sim | a conversa funcionou no nosso teste; pesquisa, Studio e ponte MCP ninguém conferiu | esperado, ninguém conferiu |
 | Onde guarda as chaves | Keychain | Gerenciador de Credenciais | só variável de ambiente ou `~/.env` |
 
@@ -189,14 +190,14 @@ Não abrimos nem instalamos esses arquivos. Para conferir o seu download, siga [
 5. Instalador próprio (sem assinatura, o SmartScreen avisa):
    `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
 
-**Nosso teste num Windows 11 real (20/12/2026, versão 0.8.10).** Conta de teste, modo Segurança, cérebro Codex pela assinatura do ChatGPT. O que os prints mostraram:
+**Nosso teste num Windows 11 real (22/12/2026, versão 0.9.1).** Conta de teste, modo Segurança, cérebro Codex pela assinatura do ChatGPT, um computador só. Um primeiro teste, em 20/12, foi na 0.8.10.
 
-- Compilou com Node 24, Rust 1.100 e Visual Studio Build Tools 2022. No PowerShell, o npm foi barrado pela política de scripts; npm.cmd resolveu.
-- Ctrl + Alt + Espaço abriu a barra, já com Codex e o modo Segurança (Safety). Respondeu perguntas: "what is 2 + 2?" → "2 + 2 = 4."
-- "Open Notepad" abriu o Bloco de Notas. O mesmo pedido em português ("abra o Bloco de Notas") voltou só com instruções de como fazer.
-- "type hello in Notepad" mostrou o cartão de aprovação (alvo: o botão de nova aba do Bloco de Notas, risco 20%). Não aprovamos, e ele expirou sem agir.
-- Uma tarefa mais longa (os números de 1 a 40) voltou só com texto. Por isso a pausa ao mexer o mouse e o Esc duas vezes não puderam ser medidos.
-- A barra do Hover não aparece em capturas de tela, a não ser com HOVER_ALLOW_CAPTURE=1.
+- Compilou com Node 24, Rust 1.100 e Visual Studio Build Tools 2022. No PowerShell, o npm foi barrado pela política de scripts; npm.cmd resolveu. Ctrl + Alt + Espaço abriu a barra, já com Codex e o modo Segurança (Safety), e ele respondeu perguntas.
+- **Na versão original, ele não conseguiu agir em outro programa:** nas 6 tentativas de clicar ou digitar, parou com "O identificador da janela é inválido". A causa: ao trocar de janela, o Windows fica cerca de 1 milésimo de segundo sem janela ativa, e o Hover desistia nesse instante. Abrir o Bloco de Notas ("Open Notepad") funcionou.
+- **Com a nossa correção, ele agiu:** clicou no botão pedido, digitou "hello" num campo e no Bloco de Notas e fez uma tarefa de 3 cliques na ordem. Digitar sempre pediu aprovação; um dos cliques também.
+- **Os freios funcionaram:** Esc duas vezes parou a tarefa enquanto ele pensava, com o cartão aberto e no meio dos 3 cliques. Mexer o mouse pausou, e o botão Resume continuou. Com o cartão aberto, mexer o mouse não pausa. O mouse e o teclado foram simulados por um programa, não por uma pessoa.
+- **O que não funcionou:** pedido em português ("escreva ola no Bloco de Notas") volta só com instruções, e texto de várias linhas é recusado. Peça em inglês, começando pelo verbo: "type hello in Notepad".
+- Passaram os 327 testes em Rust do projeto, já com a nossa correção, e o teste deles com janelas no Windows. A barra do Hover não aparece em capturas de tela, a não ser com HOVER_ALLOW_CAPTURE=1.
 
 ### Linux (prévia: só clica no Hyprland)
 
@@ -227,7 +228,7 @@ servidores locais que ele encontrou.
    + <kbd>Espaço</kbd>. Se o atalho já for de outro programa, troque com `HOVER_SHORTCUT="Ctrl+Shift+H"` ou clique no
    ícone da barra de menus (no Windows, na bandeja do sistema).
 3. **Primeiro pedido, no modo Segurança (no app, Safety):** no Mac, "Open Notes" e depois "type hello" (peça em inglês: no nosso teste, o pedido em português não virou ação); no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.
-4. **Os freios (no Mac; no Windows o código existe, sem conferência; no Linux, só na prévia do Hyprland):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. Desde a 0.9.0, o botão de parar e o Esc duas vezes valem também enquanto o Hover ainda decide o que fazer. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos: ele confere o alvo de novo antes de agir. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
+4. **Os freios (no Mac e no Windows; no Linux, só na prévia do Hyprland):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. Desde a 0.9.0, o botão de parar e o Esc duas vezes valem também enquanto o Hover ainda decide o que fazer. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos: ele confere o alvo de novo antes de agir. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
 5. **Tarefas maiores, no Console:** pesquisa na web (precisa de chave do Firecrawl), tabela exportada, imagem no
    Studio (precisa de chave do Google AI Studio).
 6. **Voz (opcional):** Fish Audio (chave da Fish) ou Gemini Live (chave do Google). Sem chave, você usa por texto.

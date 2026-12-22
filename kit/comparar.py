@@ -2,7 +2,7 @@
 
 Dados lidos em 20/12/2026 nos repositórios (README e código; detalhe e fonte de cada fato em
 COMPARACAO.md). Nota = raio-x deste kit no mesmo dia (mede se dá para CONFERIR, não se é seguro).
-No Hover, os pontos principais foram reconferidos em 22/12/2026 (versão 0.9.1). Só ele rodou, num teste curto no Windows (0.8.10).
+No Hover, os pontos principais foram reconferidos em 22/12/2026 (versão 0.9.1). Só ele rodou, em testes curtos no Windows (0.8.10 e 0.9.1).
 """
 
 DATA = "20/12/2026; Hover em 22/12/2026"
@@ -22,7 +22,7 @@ PROJETOS = {
     "hover": {
         "nome": "Hover", "repo": "github.com/inematds/hover (cópia de promptadvisers/hover)", "aberto": True,
         "licenca": "MIT",
-        "plataformas": {"mac": "sim (macOS 14+)", "windows": "experimental: no nosso teste conversou, abriu um app e pediu aprovação",
+        "plataformas": {"mac": "sim (macOS 14+)", "windows": "experimental: no nosso teste, só clicou com a correção da pasta app/",
                         "linux": "preview só no Hyprland, precisa ligar"},
         "assinatura": ["codex", "claude"], "api": ["openai", "anthropic", "gemini", "openrouter"], "local": True,
         "voz_duplex": True, "voz_local": False, "instalador_assinado": ("mac",),

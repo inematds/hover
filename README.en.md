@@ -29,7 +29,7 @@ This repository includes:
 | `voz` | a voice test that runs without you: an agent plays the user and the kit checks the results against the answer key |
 | `raiox` | scores any agent repository from 0 to 10 before installation (measures how easy it is to verify) |
 
-> We **read** the code for Hover and the other projects and ran the kit. We ran Hover 0.8.10 only in a short test on a physical Windows 11 computer. We did not test Skydive.
+> We **read** the code for Hover and the other projects and ran the kit. We ran Hover only on a physical Windows 11 computer, in short tests of versions 0.8.10 and 0.9.1. We did not test Skydive.
 > The speed and cost figures come from the project itself and were measured on a Mac during a test window.
 
 ## 📖 User guide
@@ -64,7 +64,7 @@ test account on my computer, in Safety mode, with two presses of Esc as the emer
 | Remembers how it did it | no | workflows saved after 2 successful runs |
 | How it finds the button | its own model | reads window labels, and Google's Decision 2 answers 5 questions per click |
 | Signed installer | yes | yes on Mac (since 0.8.12). Windows has an unsigned installer. |
-| Operating systems | Mac | Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover chatted, opened Notepad, and asked for approval to click. On Linux, only a Hyprland preview is available, and you have to turn it on.) |
+| Operating systems | Mac | Mac (experimental on Windows: in our test on a physical Windows 11 computer, Hover clicked and typed only after we applied our fix in app/. On Linux, only a Hyprland preview is available, and you have to turn it on.) |
 
 ## Hover compared with other open-source projects (reviewed December 20, 2026, with Hover reviewed December 22, 2026)
 
@@ -103,9 +103,10 @@ The `app/` folder was updated on December 22, 2026, with 61 changes from the ori
 
 ## What this repository adds to the original project
 
-We added no new features to the app code. The `app/` folder comes from the original project, with three small adjustments from us: a dummy test key generated on the fly, removal of README links to three documents we didn't copy, and omission of those documents. Here's what we added around the app:
+The `app/` folder contains the original project's code, with two Windows fixes from us and three small adjustments: a dummy test key generated on the fly, removal of README links to three documents we didn't copy, and omission of those documents. Here's what we contributed:
 
-- **A short test of the actual app on a physical Windows 11 computer**, covering a ChatGPT subscription, the keyboard shortcut, chat, "Open Notepad", and the approval card. The project's test log still lists general Windows use as untested. It only records a test with sample windows. We couldn't measure the safeguards, and a longer task returned only text.
+- **Two Windows fixes**, in `app/src-rust/src/platform/windows.rs`: wait for the window switch to finish before giving up (without this, Hover couldn't click or type in another app in our test) and recognize the text area in Windows 11 Notepad.
+- **A test of the actual app on a physical Windows 11 computer**, covering a ChatGPT subscription, chat, clicks, typing, the approval card, and the safeguards. The project's test log still lists general Windows use as untested. It only records a test with sample windows.
 - **A bug the project doesn't list:** the request in Portuguese didn't trigger an action ("abra o Bloco de Notas" only returned instructions). We found no rule for Portuguese in the 0.9.1 code.
 - **The Python kit**, which works with any agent. It compares 7 projects and provides the 5 questions to ask before a click, a repository score from 0 to 10, and an answer key for the voice test.
 - **A code analysis with file and line references**, including where the project's documentation and code disagree.
@@ -133,7 +134,7 @@ We added no new features to the app code. The `app/` folder comes from the origi
 
 ## Install Hover on each platform
 
-There are two ways to get started. **Ready-to-use installer** (Mac and Windows): download it from the [original project's releases page](https://github.com/promptadvisers/hover/releases/latest). **Build from source** in the `app/` directory: the first build takes 5 to 10 minutes and uses about 4 GB of disk space. On Linux, this is the only option. The steps below come from the Hover 0.9.1 documentation and source code. **We ran Hover only on a physical Windows 11 computer in a short test on December 20, 2026, building version 0.8.10 (results below). We didn't test it on Mac or Linux. We haven't repeated the test with 0.9.1 yet.** Use a test account on your computer and close any banking or email apps.
+There are two ways to get started. **Ready-to-use installer** (Mac and Windows): download it from the [original project's releases page](https://github.com/promptadvisers/hover/releases/latest). **Build from source** in the `app/` directory: the first build takes 5 to 10 minutes and uses about 4 GB of disk space. On Linux, this is the only option. **On Windows, we recommend building from source** because the official 0.9.1 installer doesn't include our fix. The steps below come from the Hover 0.9.1 documentation and source code. **We ran Hover only on a physical Windows 11 computer, in short tests on December 20 and 22, 2026, building from source both times (results below). We didn't test it on Mac or Linux.** Use a test account on your computer and close any banking or email apps.
 
 | 0.9.1 installer | Publisher signature | What we checked on December 22, 2026 |
 |---|---|---|
@@ -144,8 +145,8 @@ We didn't open or install these files. To verify your download, follow the instr
 
 | | Mac (macOS 14 or later) | Windows 10 and 11 | Linux |
 |---|---|---|---|
-| Clicks and types in other apps | Yes | In our test, Hover opened Notepad and asked for approval to click. A longer task didn't run. | Only in Hyprland, with the preview enabled. The project tested it with sample windows. |
-| Pauses when you move the mouse and stops when you press Esc twice | Yes | The code is ready. We couldn't measure its behavior in our test. | Only in the Hyprland preview, with no testing on a physical keyboard and mouse |
+| Clicks and types in other apps | Yes | In our test, Hover clicked and typed only with the fix in `app/`. The original version failed on all 6 attempts. | Only in Hyprland, with the preview enabled. The project tested it with sample windows. |
+| Pauses when you move the mouse and stops when you press Esc twice | Yes | Yes in our test, with simulated mouse and keyboard input | Only in the Hyprland preview, with no testing on a physical keyboard and mouse |
 | Chat, search, Studio, MCP bridge | Yes | Chat worked in our test. Search, Studio, and the MCP bridge were untested. | Expected to work, unverified |
 | Where keys are stored | Keychain | Credential Manager | Environment variables or `~/.env` only |
 
@@ -191,14 +192,14 @@ We didn't open or install these files. To verify your download, follow the instr
 5. To build a Windows installer, run the command below. The installer is unsigned, so SmartScreen displays a warning.
    `npm run bundle -- --bundles nsis,msi --target x86_64-pc-windows-msvc --ci`.
 
-**Our test on a physical Windows 11 computer (December 20, 2026, version 0.8.10).** We used a test account, Safety mode, and Codex through the ChatGPT subscription. Here's what the screenshots showed:
+**Our test on a physical Windows 11 computer (December 22, 2026, version 0.9.1).** We used a test account, Safety mode, and Codex through the ChatGPT subscription, all on one computer. Our first test, on December 20, used version 0.8.10.
 
-- The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it.
-- Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected. When asked "what is 2 + 2?", it replied "2 + 2 = 4."
-- "Open Notepad" opened Notepad. The same request in Portuguese ("abra o Bloco de Notas") returned only instructions for how to do it.
-- "type hello in Notepad" displayed an approval card (target: Notepad's new tab button, risk: 20%). We didn't approve it, and the request expired without any action.
-- A longer task involving the numbers 1 through 40 returned only text. As a result, we couldn't test pausing by moving the mouse or pressing Esc twice.
-- The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.
+- The app built with Node 24, Rust 1.100, and Visual Studio Build Tools 2022. In PowerShell, the script execution policy blocked npm. Using npm.cmd fixed it. Ctrl + Alt + Space opened the bar with Codex and Safety mode already selected, and Hover answered questions.
+- **In the original version, Hover couldn't act in another app:** all 6 attempts to click or type stopped with "The window handle is invalid." When switching windows, Windows goes about 1 millisecond without an active window, and Hover was giving up at that point. Opening Notepad ("Open Notepad") worked.
+- **With our fix, Hover could act:** it clicked the requested button, typed "hello" into a field and into Notepad, and completed a three-click task in order. Typing always required approval, and so did one of the clicks.
+- **The safeguards worked:** pressing Esc twice stopped the task while Hover was thinking, while the approval card was open, and midway through the three clicks. Moving the mouse paused the task, and clicking Resume continued it. Moving the mouse while the approval card is open doesn't pause the task. A program simulated mouse and keyboard input.
+- **What didn't work:** a request in Portuguese ("escreva ola no Bloco de Notas") returns only instructions, and Hover rejects multiline text. Ask in English and start with a verb: "type hello in Notepad".
+- With our fix applied, all 327 of the project's Rust tests passed, along with its Windows test using sample windows. The Hover bar appears in screenshots only when HOVER_ALLOW_CAPTURE=1 is set.
 
 ### Linux (preview, clicking only on Hyprland)
 
@@ -229,7 +230,7 @@ and local servers it found.
    <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>. If another app already uses the shortcut, change it
    with `HOVER_SHORTCUT="Ctrl+Shift+H"` or click the menu bar icon (on Windows, the system tray).
 3. **First request:** For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac (ask in English, since the Portuguese request didn't trigger an action in our test). On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.
-4. **Pause and stop:** On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. These safeguards are implemented on Windows but haven't been verified. On Linux, they're available only in the Hyprland preview. Starting with 0.9.0, the Stop button and two presses of Esc also work while Hover is still deciding what to do. If Hover pauses after you approve an action, choose Resume within 45 seconds. Hover checks the target again before acting. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.
+4. **Pause and stop:** On Mac and Windows, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. On Linux, they're available only in the Hyprland preview. Starting with 0.9.0, the Stop button and two presses of Esc also work while Hover is still deciding what to do. If Hover pauses after you approve an action, choose Resume within 45 seconds. Hover checks the target again before acting. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.
 5. **Run larger tasks in the Console.** Search the web (requires a Firecrawl key), export a table, or create
    an image in Studio (requires a Google AI Studio key).
 6. **Use voice (optional).** Use Fish Audio with a Fish Audio key or Gemini Live with a Google key. Without

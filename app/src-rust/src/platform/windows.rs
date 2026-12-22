@@ -113,6 +113,16 @@ unsafe fn owner(w: HWND) -> String {
 }
 unsafe fn foreground() -> Result<WindowInfo> {
     let mut w = GetForegroundWindow();
+    // Windows reports no foreground window for about a millisecond while
+    // focus moves between applications. Wait briefly instead of failing.
+    for _ in 0..50 {
+        if !w.is_invalid() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(5));
+        w = GetForegroundWindow();
+    }
+    ensure!(!w.is_invalid(), "Choose an application window");
     for _ in 0..128 {
         let id = pid(w);
         if id != 0
@@ -137,6 +147,18 @@ unsafe fn foreground() -> Result<WindowInfo> {
         w = GetWindow(w, GW_HWNDNEXT)?;
     }
     bail!("Choose an application window")
+}
+/// Text areas such as Windows 11 Notepad report Document instead of Edit.
+/// A web page is also a Document, so browsers are left out, and the area must
+/// take keyboard focus and expose a writable value.
+unsafe fn text_area(e: &IUIAutomationElement, app: &str) -> bool {
+    e.CurrentControlType()
+        .is_ok_and(|k| k == UIA_DocumentControlTypeId)
+        && !crate::navigation::is_browser(app)
+        && e.CurrentIsKeyboardFocusable().is_ok_and(|b| b.as_bool())
+        && e.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
+            .and_then(|v| v.CurrentIsReadOnly())
+            .is_ok_and(|read_only| !read_only.as_bool())
 }
 struct Apartment {
     owned: bool,
@@ -250,7 +272,9 @@ unsafe fn scan(win: &WindowInfo) -> Result<Frame> {
             continue;
         }
         let kind = e.CurrentControlType().unwrap_or_default();
-        let edit = kind == UIA_EditControlTypeId || kind == UIA_ComboBoxControlTypeId;
+        let edit = kind == UIA_EditControlTypeId
+            || kind == UIA_ComboBoxControlTypeId
+            || text_area(&e, &win.app);
         let name = e.CurrentName().unwrap_or_default().to_string();
         let b = rect(e.CurrentBoundingRectangle().unwrap_or_default());
         if f.document.is_none()
@@ -853,8 +877,9 @@ impl DesktopDriver for Native {
                             CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
                         let focused = api.GetFocusedElement()?;
                         ensure!(
-                            [UIA_EditControlTypeId, UIA_ComboBoxControlTypeId]
+                            ([UIA_EditControlTypeId, UIA_ComboBoxControlTypeId]
                                 .contains(&focused.CurrentControlType()?)
+                                || text_area(&focused, &w.app))
                                 && !focused.CurrentIsPassword()?.as_bool()
                                 && rect(focused.CurrentBoundingRectangle()?).contains((x, y)),
                             "Typing destination changed"
