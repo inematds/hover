@@ -2,7 +2,7 @@
 
 > **Hover atualizado em 22/12/2026 para a 0.9.1.** A tabela e a linha 11 já estão na versão nova. O detalhe da seção do Hover, com número de linha, é da [0.8.10](https://github.com/inematds/hover/tree/50fb390/app); as diferenças estão na seção 0 do [ANALISE.md](ANALISE.md).
 
-Lido em 20/12/2026, só leitura, nos clones rasos de `app/` e `cada repositório`. Nada foi executado.
+Lido em 20/12/2026, só leitura, nos clones rasos de `app/` e `cada repositório`. Nada foi executado, exceto o Hover, testado depois no Windows (ver README).
 Marcas: **[DOC]** = README ou docs do repositório; **[CÓDIGO]** = conferido no código-fonte (arquivo e linha quando dá).
 Caminhos: `hover/...` = pasta [`app/`](app/) deste repositório; `outros/<dono>_<repo>/...` = o repositório público de cada projeto.
 
@@ -30,7 +30,7 @@ Observação de origem: o **open-skydive (Anil-matcha) é um derivado do FreeFal
 
 | Projeto | Forte | Fraco |
 |---|---|---|
-| Hover | É o mais completo além do clique: pesquisa (Firecrawl), imagens, fluxos salvos, MCP, extensão contra injeção e voz full duplex. | Só foi conferido de verdade no Mac. O instalador do Windows não tem assinatura, e não há voz local. |
+| Hover | É o mais completo além do clique: pesquisa (Firecrawl), imagens, fluxos salvos, MCP, extensão contra injeção e voz full duplex. | O projeto só conferiu no Mac; nós, num Windows, com correção. O instalador do Windows não tem assinatura, e não há voz local. |
 | FreeFall | Tem a engenharia de velocidade mais medida: comandos executados linha a linha, decisor rápido e seis relógios por ação. | Manda a tela inteira ao modelo no padrão, e Windows e Linux ainda estão em preview. |
 | OpenSky | Tem instalador assinado e notarizado. Também controla o Linux (X11, Hyprland, GNOME) e já vem com voz e um modelo de visão locais. | Não tem MCP nem Claude Code, e mexer o mouse não pausa a tarefa. |
 | open-skydive (Anil-matcha) | Pega a base do FreeFall e acrescenta a assinatura Claude via Claude Code. | É derivado e menos documentado que o original; não achei o modo Live full duplex. |

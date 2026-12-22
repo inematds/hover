@@ -289,7 +289,14 @@ unsafe fn scan(win: &WindowInfo) -> Result<Frame> {
                 e.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
             {
                 if let Ok(value) = field.CurrentValue() {
-                    f.field_values.push(short(&value.to_string(), 1600));
+                    // The secret check and the before/after comparison read
+                    // this value, so a long document must not be cut short.
+                    let limit = if kind == UIA_DocumentControlTypeId {
+                        200_000
+                    } else {
+                        1600
+                    };
+                    f.field_values.push(short(&value.to_string(), limit));
                 }
             }
         }
