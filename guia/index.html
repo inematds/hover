@@ -350,7 +350,7 @@
 <span class="marcao"><span class="nm">Hover</span> <span class="esp">o Jarvis aberto que faz o que o Skydive faz</span></span><span class="vh">: </span>
 <span class="manchete"><span class="l">Ele vê a tela e clica.</span> <span class="l">Usa a sua assinatura.</span> <span class="l"><em>A gente leu o código.</em></span></span>
 </h1>
-<p class="lead">O Skydive, o modo do ChatGPT que mexe no Mac, custa a partir de 100 dólares por mês. O Hover faz o mesmo tipo de trabalho, é aberto e grátis, e usa o cérebro que você escolher, como a sua assinatura do ChatGPT ou do Claude. Lemos o código dele inteiro e comparamos com o Skydive e com mais 5 abertos.</p>
+<p class="lead">O Skydive, o modo do ChatGPT que mexe no Mac, custa a partir de 100 dólares por mês. O Hover faz o mesmo tipo de trabalho, é aberto e grátis, e usa o cérebro que você escolher, como a sua assinatura do ChatGPT ou do Claude. Lemos o código da versão 0.8.10, reconferimos os pontos principais na 0.9.1 e comparamos com o Skydive e com mais 5 abertos.</p>
 </div>
 <figure class="f2"><img alt="Hover: o Skydive aberto, com a sua assinatura" height="788" src="assets/banner.jpg" width="1400"/></figure>
 <div class="h-bot">
@@ -543,7 +543,7 @@
 <p class="num">Recurso 5</p>
 <h3>Freios no código</h3>
 <p class="bom">Os freios estão no programa, não num pedido para a IA se comportar.</p>
-<p>No modo Segurança (o padrão), você tem 45 segundos para aprovar envio, compra, exclusão ou mudança de acesso. O modo YOLO pula o cartão para pedido seu, até compra. Pedido de outro programa sempre pergunta. O modelo não tem ferramenta de terminal (a janela de comandos do computador).</p>
+<p>No modo Segurança (o padrão), você tem 45 segundos para aprovar envio, compra, exclusão ou mudança de acesso. O modo YOLO pula o cartão para pedido seu, até compra. Pedido de outro programa pergunta, a não ser que você ligue a opção que dispensa passos de rotina no YOLO. O modelo não tem ferramenta de terminal (a janela de comandos do computador).</p>
 <p class="analogia"><b>Como no dia a dia:</b> o freio de mão: funciona mesmo que o motorista esqueça.</p>
 <figure class="jl-fig"><img alt="Cartão de aprovação de uma transferência de exemplo com Cancelar e Aprovar uma vez" height="226" loading="lazy" src="assets/oficial-approval-card.jpg" width="424"/><figcaption class="mut fonte">O cartão pede para aprovar uma transferência, com Cancelar e Aprovar uma vez. Tela do projeto Hover com dados de exemplo (valor fictício), licença MIT.</figcaption></figure>
 </div>
@@ -563,7 +563,7 @@
 <p class="num">Recurso 6</p>
 <h3>Pesquisa, imagens, Gmail e outros agentes</h3>
 <p class="bom">Ele faz mais que clicar.</p>
-<p>A pesquisa pelo Firecrawl, um serviço de leitura de páginas da web, traz o texto sem clicar em banner; o Studio, a área de imagens do Hover, cria imagens com um modelo do Google (com chave). A ponte MCP (um jeito padrão de um programa de IA pedir coisas a outro) deixa o Claude Code, o Codex e o Antigravity mandarem tarefas ao Hover, sempre com o seu sim.</p>
+<p>A pesquisa pelo Firecrawl, um serviço de leitura de páginas da web, traz o texto sem clicar em banner; o Studio, a área de imagens do Hover, cria imagens com um modelo do Google (com chave). A ponte MCP (um jeito padrão de um programa de IA pedir coisas a outro) deixa o Claude Code, o Codex e o Antigravity mandarem tarefas ao Hover. De fábrica, cada ação na tela espera o seu sim.</p>
 <p class="analogia"><b>Como no dia a dia:</b> o assistente que também pesquisa e atende recado de colega, perguntando antes.</p>
 </div>
 </article>
@@ -589,7 +589,7 @@
 <section id="abertos"><div class="wrap">
 <p class="kicker">Comparado</p>
 <h2>Hover × Skydive × os 5 abertos</h2>
-<p class="sub">Lemos o código de cada um em 20/12/2026 (o do Hover, de novo em 22/12). Só o Hover passou por um teste nosso, curto, no Windows. Voz duplex = ouve enquanto fala; voz local = transcrita no próprio computador. A nota do raio-x, de 0 a 10, mede se dá para conferir o código (licença, testes, freios, para onde manda dados).</p>
+<p class="sub">Lemos o código de cada um em 20/12/2026 (o do Hover, na versão 0.8.10; em 22/12, reconferimos os pontos principais na 0.9.1). Só o Hover passou por um teste nosso, curto, no Windows. Voz duplex = ouve enquanto fala; voz local = transcrita no próprio computador. A nota do raio-x, de 0 a 10, mede se dá para conferir o código (licença, testes, freios, para onde manda dados).</p>
 <div class="tabela-wrap">
 <table class="tabela">
 <thead><tr><th>Projeto</th><th>Mac</th><th>Windows</th><th>Linux</th><th>Assinatura</th><th>Voz duplex</th><th>Voz local</th><th>Fluxos</th><th>MCP</th><th>Nota</th></tr></thead>
@@ -678,7 +678,7 @@
 
 <div class="questao">
 <h3 class="q-tit"><span>3</span>Ele funciona no meu computador?</h3>
-<p class="sub">Hoje, ele clica de verdade só no Mac.</p>
+<p class="sub">Conferido pelo projeto, só no Mac. O Windows é experimental, e o Linux é uma prévia no Hyprland.</p>
 <figure class="largo"><img alt="Três notebooks: um aceso, um pela metade e um apagado" height="428" loading="lazy" src="assets/img-12-plataformas.jpg" width="760"/></figure>
 <div class="duas">
 <div class="bloco">
@@ -809,10 +809,10 @@ npm run dev</pre></div>
 <ol class="tres">
 <li><p><strong>Ligue um cérebro.</strong> Em Console &gt; Connections &gt; Execution, escolha o Codex (login do ChatGPT) ou o Claude Code (login do Claude), que usam a sua assinatura pelo programa oficial instalado no computador. Também vale uma chave de API ou um modelo no computador (Ollama, LM Studio); modelo pequeno planeja mal.</p></li>
 <li><p><strong>Abra a barra.</strong> No Mac, Option + Espaço. No Windows e no Linux, Ctrl + Alt + Espaço. Se o atalho for de outro programa, clique no ícone do Hover na barra de menus (no Windows, na bandeja do sistema).</p></li>
-<li><p><strong>Primeiro pedido, no modo Segurança (no app, Safety):</strong> no Mac, "Open Notes" e depois "escreva olá"; no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.</p></li>
-<li><p><strong>Os freios (no Mac; no Windows o código existe, sem conferência; no Linux, só na prévia do Hyprland):</strong> mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa, mesmo enquanto ele ainda decide. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.</p></li>
+<li><p><strong>Primeiro pedido, no modo Segurança (no app, Safety):</strong> no Mac, "Open Notes" e depois "type hello" (peça em inglês: no nosso teste, o pedido em português não virou ação); no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.</p></li>
+<li><p><strong>Os freios (no Mac; no Windows o código existe, sem conferência; no Linux, só na prévia do Hyprland):</strong> mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa, até enquanto ele ainda decide o que fazer. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.</p></li>
 <li><p><strong>Tarefas maiores vão no Console:</strong> pesquisa na web (pede chave do Firecrawl) e imagens no Studio (pede chave do Google AI Studio).</p></li>
-<li><p><strong>Voz é opcional:</strong> Fish Audio (chave da Fish) ou Gemini Live (chave do Google). Sem chave, você usa por texto. Use fone de ouvido. Dá para testar o microfone antes e segurar o botão Hold to talk para falar.</p></li>
+<li><p><strong>Voz é opcional:</strong> Fish Audio (chave da Fish) ou Gemini Live (chave do Google). Sem chave, você usa por texto. Use fone de ouvido. Dá para testar o microfone antes. A chamada começa com o microfone aberto; para segurar um botão e falar (Hold to talk), ligue antes Start calls muted em Connections &gt; Voice.</p></li>
 <li><p><strong>Fluxo salvo:</strong> quando uma tarefa dá certo duas vezes, o Hover oferece guardar os passos. Eles guiam a próxima vez, mas não aprovam nada sozinhos e não têm ganho de velocidade medido.</p></li>
 </ol>
 <div class="cartoes3">
@@ -828,7 +828,7 @@ npm run dev</pre></div>
 <ol class="tres">
 <li><p>Abra o Claude Code ou o Codex numa pasta sua. Eles fazem parte dos planos pagos do Claude e do ChatGPT e se instalam pelos sites da Anthropic e da OpenAI. Sem eles, comece só lendo a análise (link abaixo).</p></li>
 <li><p>Cole o pedido. A IA lê o kit e explica, em linguagem simples, o que o Hover faz, o que sai do computador, quanto custa e os riscos. Antes, ela pergunta qual é o seu computador e qual assinatura você tem.</p></li>
-<li><p>Diga sim para ela rodar o comparar e o montar com as suas respostas. Só depois, se quiser, ela guia a montagem do Hover no Mac, um passo por vez.</p></li>
+<li><p>Diga sim para ela rodar o comparar e o montar com as suas respostas. Só depois, se quiser, ela guia a instalação do Hover, um passo por vez.</p></li>
 </ol>
 <div class="pedido">
 <div class="pedido-barra">
@@ -872,7 +872,7 @@ npm run dev</pre></div>
 <div class="faq">
 <details><summary>Vocês testaram o Hover?</summary><p>Só em parte. Lemos o código, rodamos o kit e fizemos um teste curto do Hover 0.8.10 num Windows 11 real: ele conversou, abriu o Bloco de Notas e pediu aprovação antes de clicar. Não testamos a versão 0.9.1 num computador, nem o Hover no Mac e no Linux, nem o Skydive.</p></details>
 <details><summary>O Hover é da OpenAI?</summary><p>Não. É um projeto aberto, de outro autor, que faz o mesmo tipo de trabalho do Skydive. A pasta app/ deste repositório é uma cópia do código aberto do Hover, licença MIT.</p></details>
-<details><summary>Preciso programar?</summary><p>Para entender e rodar o kit, não: cole o pedido na sua IA. Para usar o Hover, hoje é preciso montar o app a partir do código no Mac, e a IA pode guiar você, um passo por vez.</p></details>
+<details><summary>Preciso programar?</summary><p>Para entender e rodar o kit, não: cole o pedido na sua IA. Para usar o Hover, há instalador para Mac e para Windows (experimental). No Linux, é preciso montar pelo código, e a IA pode guiar você, um passo por vez.</p></details>
 <details><summary>O que é o modo YOLO?</summary><p>É o modo que pula o cartão de aprovação para pedido seu, inclusive compra. O padrão é o modo Segurança, que dá 45 segundos para você aprovar.</p></details>
 <details><summary>Posso usar o portão com outro agente?</summary><p>Sim. O portão do kit recebe a ação que um agente quer fazer e responde PERMITIR, PERGUNTAR ou BLOQUEAR. Regras simples não pegam tudo: é um freio a mais, não uma garantia.</p></details>
 </div>

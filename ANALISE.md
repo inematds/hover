@@ -6,7 +6,7 @@
 
 ## 0. O que mudou na 0.9.1 (conferido em 22/12/2026)
 
-São 63 commits entre a nossa cópia antiga e a 0.9.1. Reconferimos no código os pontos que mais importam; o resto da análise não foi relido linha a linha.
+São 61 commits entre a nossa cópia antiga e a 0.9.1. Reconferimos no código os pontos que mais importam; o resto da análise não foi relido linha a linha.
 
 **Continua igual** [CÓDIGO]
 - 45 s para aprovar: `src-rust/src/engine.rs:275`. Esc duas vezes em até 480 ms: `src-rust/src/guard.rs:597`. Até 12 turnos: `src-rust/src/engine/agent.rs:297`.
@@ -20,7 +20,7 @@ São 63 commits entre a nossa cópia antiga e a 0.9.1. Reconferimos no código o
 - **Windows:** só abre programas reconhecidos [DOC]; não usa print nem OCR quando a leitura da janela falha ou vem parcial (`platform/windows.rs`, função `observe`) [CÓDIGO]. Lotes de abas, telas, janelas e comandos do sistema seguem desligados (`platform/mod.rs`) [CÓDIGO].
 - **Celular:** serviço novo em `src-rust/src/phone.rs`, só em `127.0.0.1` e em porta temporária; chega ao telefone pelo Tailscale Serve. O telefone só pede o clique; quem aprova é o computador. [CÓDIGO] [DOC]
 - **Instaladores:** as versões publicadas trazem DMG e EXE. O do Mac é assinado e notarizado [DOC]. Nos dois EXE da 0.9.1 não há assinatura (campo de certificado vazio no arquivo). Os três batem com o SHA-256 e com o atestado do GitHub. A seção 8, que fala em build sem assinatura e sem release, vale para a 0.8.10.
-- **Opção nova de risco:** "Skip routine approvals in YOLO", desligada de fábrica, dispensa o cartão em passo de rotina pedido por outro programa (MCP). A frase "pedido MCP sempre leva cartão" vale com ela desligada. [DOC] `CHANGELOG.md`
+- **Opção nova de risco:** "Skip routine approvals in YOLO", desligada de fábrica, dispensa o cartão em passo de rotina pedido por outro programa (MCP). A frase "pedido MCP sempre leva cartão" vale com ela desligada. [CÓDIGO] `guard.rs:408`
 - **Autoria:** 100 commits de 5 pessoas; 84 são do mesmo mantenedor.
 
 ---

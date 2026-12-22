@@ -89,13 +89,13 @@ ligado de fábrica e uma extensão de navegador que procura texto escondido dand
 
 ## O que mudou da 0.8.10 para a 0.9.1
 
-A pasta `app/` foi atualizada em 22/12/2026, com 63 alterações do projeto original. O que muda para você:
+A pasta `app/` foi atualizada em 22/12/2026, com 61 alterações do projeto original. O que muda para você:
 
 - **Instalador pronto** para Mac (assinado, segundo o projeto) e Windows (sem assinatura).
 - **Freios:** parar e Esc duas vezes cancelam o pedido também enquanto o Hover decide. Se algo interrompe depois do seu sim, ele espera e confere o alvo de novo.
 - **Windows:** só abre programas que reconhece e não tira print quando não consegue ler a janela inteira.
 - **Linux:** clica no Hyprland, em prévia que você precisa ligar.
-- **Voz:** teste de microfone antes da chamada e botão de segurar para falar.
+- **Voz:** teste de microfone antes da chamada e botão de segurar para falar (é preciso ligar **Start calls muted**).
 - **Celular:** pedir um clique pelo telefone e aprovar no computador (prévia).
 - **O que não mudou no código:** 45 segundos para aprovar, Esc duas vezes em até 480 ms, 12 passos por tarefa e as mesmas notas de corte das 5 perguntas.
 
@@ -103,7 +103,7 @@ A pasta `app/` foi atualizada em 22/12/2026, com 63 alterações do projeto orig
 
 No código do app não criamos função nova: a pasta `app/` é a deles, com três ajustes pequenos nossos (uma chave falsa de teste montada na hora, o README sem os links de três documentos que não copiamos e esses documentos de fora). O que é nosso está em volta:
 
-- **Um teste do app inteiro num Windows 11 real**, com assinatura do ChatGPT, atalho, conversa, "Open Notepad" e cartão de aprovação. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste.
+- **Um teste curto do app real num Windows 11 de verdade**, com assinatura do ChatGPT, atalho, conversa, "Open Notepad" e cartão de aprovação. O registro de testes deles ainda marca o uso geral no Windows como não testado; lá só há um relato com janelas de teste. O nosso não mediu os freios nem uma tarefa longa.
 - **Um defeito que eles não registram:** o pedido em português não virou ação ("abra o Bloco de Notas" voltou só com instruções). No código da 0.9.1 não achamos regra em português.
 - **O kit em Python**, que vale para qualquer agente: comparar 7 projetos, as 5 perguntas antes do clique, a nota de 0 a 10 do repositório e o gabarito do teste de voz.
 - **A análise do código com arquivo e linha**, inclusive onde a documentação deles e o código não batem.
@@ -138,7 +138,7 @@ Há dois caminhos. **Instalador pronto** (Mac e Windows): baixe na [página de v
 | Mac (`Hover-macOS.dmg`) | o projeto diz que é assinado e aprovado pela Apple | o arquivo bate com o código de conferência publicado (SHA-256) e com o atestado de origem do GitHub |
 | Windows (`x64-setup.exe` e `arm64-setup.exe`) | não tem: o Windows pode avisar "editor desconhecido" ou barrar | os dois batem com o SHA-256 e com o atestado do GitHub |
 
-Não abrimos nem instalamos esses arquivos. Se o Windows barrar, não desligue a proteção: compile pelo código.
+Não abrimos nem instalamos esses arquivos. Para conferir o seu download, siga [app/docs/RELEASES.md](app/docs/RELEASES.md). Se o Windows barrar, não desligue a proteção: compile pelo código.
 
 | | Mac (14 ou mais novo) | Windows 10 e 11 | Linux |
 |---|---|---|---|
@@ -203,12 +203,13 @@ Não abrimos nem instalamos esses arquivos. Se o Windows barrar, não desligue a
 1. Ubuntu ou Debian:
    ```sh
    sudo apt-get install -y build-essential pkg-config file curl \
-     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils
+     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils \
+     grim at-spi2-core
    ```
    Fedora e Arch: lista em [app/docs/LINUX.md](app/docs/LINUX.md).
 2. Node.js 24+ e Rust, depois os mesmos `git clone`, `npm ci` e `npm run dev`.
 3. No Linux devem funcionar, mas ninguém conferiu: a conversa com o modelo, a memória, a pesquisa, o Studio e a ponte MCP. O atalho global só funciona no X11 (no Wayland, não).
-4. **Para ele clicar e digitar:** só no Hyprland 0.55 ou mais novo, abrindo com `HOVER_HYPRLAND_CONTROL=1 npm run dev` e com o `at-spi2-core` instalado (e o `grim`, para prints). O projeto só testou com janelas de teste: use uma sessão separada. Nos outros ambientes, ele não lê nem controla outras janelas.
+4. **Para ele clicar e digitar:** só no Hyprland 0.55 ou mais novo, abrindo com `HOVER_HYPRLAND_CONTROL=1 npm run dev`. O projeto só testou com janelas de teste: use uma sessão separada. Nos outros ambientes, ele não lê nem controla outras janelas.
 
 **Conferir o que o Hover enxerga**, sem abrir o app (na pasta `app/`):
 `cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor`. Lista os modelos, as chaves e os
@@ -225,13 +226,14 @@ servidores locais que ele encontrou.
 2. **Abrir a barra.** Mac: <kbd>Option</kbd> + <kbd>Espaço</kbd>. Windows e Linux: <kbd>Ctrl</kbd> + <kbd>Alt</kbd>
    + <kbd>Espaço</kbd>. Se o atalho já for de outro programa, troque com `HOVER_SHORTCUT="Ctrl+Shift+H"` ou clique no
    ícone da barra de menus (no Windows, na bandeja do sistema).
-3. **Primeiro pedido, no modo Segurança (no app, Safety):** no Mac, "Open Notes" e depois "escreva olá"; no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.
-4. **Os freios (no Mac; no Windows o código existe, sem conferência; no Linux, só na prévia do Hyprland):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. Desde a 0.9.0, eles valem também enquanto o Hover ainda decide o que fazer. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos: ele confere o alvo de novo antes de agir. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
+3. **Primeiro pedido, no modo Segurança (no app, Safety):** no Mac, "Open Notes" e depois "type hello" (peça em inglês: no nosso teste, o pedido em português não virou ação); no Windows e no Linux, comece com uma pergunta por texto. Antes de enviar, comprar, apagar ou mudar acesso, aparece um cartão com 45 segundos para você aprovar ou cancelar.
+4. **Os freios (no Mac; no Windows o código existe, sem conferência; no Linux, só na prévia do Hyprland):** mexer o mouse ou digitar pausa o Hover, e Esc duas vezes rápido para a tarefa. Desde a 0.9.0, o botão de parar e o Esc duas vezes valem também enquanto o Hover ainda decide o que fazer. Se a pausa vier depois do seu sim, escolha Resume dentro dos 45 segundos: ele confere o alvo de novo antes de agir. A janela anônima fica bloqueada por padrão (dá para desligar); o gerenciador de senhas e o campo de senha ficam sempre bloqueados.
 5. **Tarefas maiores, no Console:** pesquisa na web (precisa de chave do Firecrawl), tabela exportada, imagem no
    Studio (precisa de chave do Google AI Studio).
 6. **Voz (opcional):** Fish Audio (chave da Fish) ou Gemini Live (chave do Google). Sem chave, você usa por texto.
-   Use fone de ouvido. Antes da chamada, dá para testar o microfone; na barra, segure **Hold to talk** para falar e
-   solte para silenciar.
+   Use fone de ouvido. Antes da chamada, dá para testar o microfone; para usar o botão
+   de segurar para falar (**Hold to talk**), ligue antes **Start calls muted** em **Connections > Voice** e salve. Sem isso,
+   a chamada começa com o microfone aberto.
 7. **Fluxo salvo:** depois de uma tarefa dar certo duas vezes, o Hover oferece guardar ("Salve este fluxo como
    Manchetes do dia"). Ele guia os próximos passos, mas não aprova nada sozinho e não tem ganho de velocidade medido.
 8. **Ligar seu agente ao Hover (opcional):** **Connections > Integrations > Local bridge > Start bridge** liga o

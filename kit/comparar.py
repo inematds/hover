@@ -2,7 +2,7 @@
 
 Dados lidos em 20/12/2026 nos repositórios (README e código; detalhe e fonte de cada fato em
 COMPARACAO.md). Nota = raio-x deste kit no mesmo dia (mede se dá para CONFERIR, não se é seguro).
-O Hover foi relido em 22/12/2026 (versão 0.9.1). Só ele rodou, num teste curto no Windows (0.8.10).
+No Hover, os pontos principais foram reconferidos em 22/12/2026 (versão 0.9.1). Só ele rodou, num teste curto no Windows (0.8.10).
 """
 
 DATA = "20/12/2026; Hover em 22/12/2026"

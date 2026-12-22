@@ -91,13 +91,13 @@ enabled by default, and a browser extension that looks for hidden text giving in
 
 ## What changed from 0.8.10 to 0.9.1
 
-The `app/` folder was updated on December 22, 2026, with 63 changes from the original project. Here's what changes for you:
+The `app/` folder was updated on December 22, 2026, with 61 changes from the original project. Here's what changes for you:
 
 - **Ready-to-use installers** for Mac (signed, according to the project) and Windows (unsigned).
 - **Safeguards:** the Stop button and two presses of Esc now cancel the request even while Hover is deciding. If something interrupts it after you approve, it waits and checks the target again.
 - **Windows:** Hover only opens programs it recognizes and skips the screenshot if it can't read the whole window.
 - **Linux:** Hover can click in Hyprland if you turn on the preview.
-- **Voice:** a microphone test before the call and a button you hold down to talk.
+- **Voice:** a microphone test before the call and a button you hold down to talk (you need to turn on **Start calls muted**).
 - **Phone:** request a click from your phone and approve it on your computer (preview).
 - **What stayed the same in the code:** 45 seconds to approve, two presses of Esc within 480 ms, 12 steps per task, and the same cutoff scores for the 5 questions.
 
@@ -105,7 +105,7 @@ The `app/` folder was updated on December 22, 2026, with 63 changes from the ori
 
 We added no new features to the app code. The `app/` folder comes from the original project, with three small adjustments from us: a dummy test key generated on the fly, removal of README links to three documents we didn't copy, and omission of those documents. Here's what we added around the app:
 
-- **A test of the full app on a physical Windows 11 computer**, covering a ChatGPT subscription, the keyboard shortcut, chat, "Open Notepad", and the approval card. The project's test log still lists general Windows use as untested. It only records a test with sample windows.
+- **A short test of the actual app on a physical Windows 11 computer**, covering a ChatGPT subscription, the keyboard shortcut, chat, "Open Notepad", and the approval card. The project's test log still lists general Windows use as untested. It only records a test with sample windows. Our test didn't cover the safeguards or a long task.
 - **A bug the project doesn't list:** the request in Portuguese didn't trigger an action ("abra o Bloco de Notas" only returned instructions). We found no rule for Portuguese in the 0.9.1 code.
 - **The Python kit**, which works with any agent. It compares 7 projects and provides the 5 questions to ask before a click, a repository score from 0 to 10, and an answer key for the voice test.
 - **A code analysis with file and line references**, including where the project's documentation and code disagree.
@@ -140,7 +140,7 @@ There are two ways to get started. **Ready-to-use installer** (Mac and Windows):
 | Mac (`Hover-macOS.dmg`) | the project says it's signed and notarized by Apple | the file matches the published SHA-256 checksum and the GitHub provenance attestation |
 | Windows (`x64-setup.exe` and `arm64-setup.exe`) | unsigned. Windows may show an "unknown publisher" warning or block the installer | both files match their SHA-256 checksums and GitHub attestations |
 
-We didn't open or install these files. If Windows blocks the installer, leave protection enabled and build from source.
+We didn't open or install these files. To verify your download, follow the instructions in [app/docs/RELEASES.md](app/docs/RELEASES.md). If Windows blocks the installer, leave protection enabled and build from source.
 
 | | Mac (macOS 14 or later) | Windows 10 and 11 | Linux |
 |---|---|---|---|
@@ -205,12 +205,13 @@ We didn't open or install these files. If Windows blocks the installer, leave pr
 1. On Ubuntu or Debian:
    ```sh
    sudo apt-get install -y build-essential pkg-config file curl \
-     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils
+     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils \
+     grim at-spi2-core
    ```
    For Fedora and Arch, see [app/docs/LINUX.md](app/docs/LINUX.md).
 2. Install Node.js 24+ and Rust, then run the same `git clone`, `npm ci`, and `npm run dev` commands.
 3. Chatting with the model, memory, search, Studio, and the MCP bridge are expected to work on Linux but haven't been verified. The global shortcut works only on X11. Wayland doesn't support it.
-4. **To let Hover click and type:** Use Hyprland 0.55 or later, install `at-spi2-core` (and `grim` for screenshots), and start Hover with `HOVER_HYPRLAND_CONTROL=1 npm run dev`. The project has only tested this with test windows, so use a separate session. In other desktop environments, Hover can't read or control other windows.
+4. **To let Hover click and type:** Use Hyprland 0.55 or later and start Hover with `HOVER_HYPRLAND_CONTROL=1 npm run dev`. The project has only tested this with test windows, so use a separate session. In other desktop environments, Hover can't read or control other windows.
 
 **Check what Hover detects** without opening the app. From the `app/` directory, run
 `cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor`. It lists the models, keys,
@@ -227,13 +228,14 @@ and local servers it found.
 2. **Open the bar.** On Mac, press <kbd>Option</kbd> + <kbd>Space</kbd>. On Windows and Linux, press
    <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>. If another app already uses the shortcut, change it
    with `HOVER_SHORTCUT="Ctrl+Shift+H"` or click the menu bar icon (on Windows, the system tray).
-3. **First request:** For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac. On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.
-4. **Pause and stop:** On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. These safeguards are implemented on Windows but haven't been verified. On Linux, they're available only in the Hyprland preview. Starting with 0.9.0, you can also pause or stop Hover while it's still deciding what to do. If Hover pauses after you approve an action, choose Resume within 45 seconds. Hover checks the target again before acting. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.
+3. **First request:** For your first request in Safety mode, say "Open Notes" and then "type hello" on Mac (ask in English, since the Portuguese request didn't trigger an action in our test). On Windows and Linux, start by typing a question. Before Hover sends, purchases, deletes, or changes access to anything, a confirmation card gives you 45 seconds to approve or cancel.
+4. **Pause and stop:** On Mac, moving the mouse or typing pauses Hover, and pressing Esc twice quickly stops the task. These safeguards are implemented on Windows but haven't been verified. On Linux, they're available only in the Hyprland preview. Starting with 0.9.0, the Stop button and two presses of Esc also work while Hover is still deciding what to do. If Hover pauses after you approve an action, choose Resume within 45 seconds. Hover checks the target again before acting. Incognito windows are blocked by default, and you can turn off that restriction. Password managers and password fields are always blocked.
 5. **Run larger tasks in the Console.** Search the web (requires a Firecrawl key), export a table, or create
    an image in Studio (requires a Google AI Studio key).
 6. **Use voice (optional).** Use Fish Audio with a Fish Audio key or Gemini Live with a Google key. Without
-   a key, use text. Wear headphones when using voice. You can test your microphone before the call. In the bar, press and hold **Hold to talk** to speak,
-   and release it to mute.
+   a key, use text. Wear headphones when using voice. You can test your microphone before the call. To use
+   **Hold to talk**, first turn on **Start calls muted** in **Connections > Voice** and save. Otherwise,
+   the call starts with your microphone on.
 7. **Save a workflow.** After a task succeeds twice, Hover offers to save it (“Save this workflow as Today's
    Headlines”). A saved workflow guides future runs. Each approval still requires your input, and we haven't
    measured any speed gains.

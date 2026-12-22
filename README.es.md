@@ -89,13 +89,13 @@ activado de forma predeterminada y una extensión de navegador que busca texto o
 
 ## Qué cambió de la 0.8.10 a la 0.9.1
 
-La carpeta `app/` se actualizó el 22/12/2026 con 63 cambios del proyecto original. Esto es lo que cambia para ti:
+La carpeta `app/` se actualizó el 22/12/2026 con 61 cambios del proyecto original. Esto es lo que cambia para ti:
 
 - **Instalador listo para usar** en Mac (firmado, según el proyecto) y Windows (sin firma).
 - **Controles de detención:** usar la opción de detener o presionar Esc dos veces también cancela la solicitud mientras Hover está tomando una decisión. Si algo lo interrumpe después de que das tu aprobación, espera y vuelve a comprobar el objetivo.
 - **Windows:** solo abre los programas que reconoce y no toma capturas de pantalla cuando no puede leer toda la ventana.
 - **Linux:** hace clic en Hyprland mediante una función preliminar que tienes que activar.
-- **Voz:** prueba de micrófono antes de la llamada y botón que mantienes presionado para hablar.
+- **Voz:** prueba de micrófono antes de la llamada y botón que mantienes presionado para hablar (tienes que activar **Start calls muted**).
 - **Celular:** puedes pedir un clic desde el teléfono y aprobarlo en la computadora (función preliminar).
 - **Lo que sigue igual en el código:** 45 segundos para aprobar, Esc dos veces en un máximo de 480 ms, 12 pasos por tarea y los mismos puntajes mínimos para las 5 preguntas.
 
@@ -103,7 +103,7 @@ La carpeta `app/` se actualizó el 22/12/2026 con 63 cambios del proyecto origin
 
 No agregamos funciones al código de la app. La carpeta `app/` es la del proyecto original, con tres ajustes pequeños que hicimos: una clave de prueba ficticia que se genera en el momento, el README sin los enlaces a tres documentos que no copiamos y la exclusión de esos documentos. Nuestros aportes están en el resto del repositorio:
 
-- **Una prueba de la app completa en una computadora real con Windows 11**, con suscripción a ChatGPT, atajo de teclado, conversación, "Open Notepad" y tarjeta de aprobación. El registro de pruebas del proyecto todavía indica que el uso general en Windows está pendiente de prueba. Solo documenta una prueba con ventanas de prueba.
+- **Una prueba breve de la app en una computadora real con Windows 11**, con suscripción a ChatGPT, atajo de teclado, conversación, "Open Notepad" y tarjeta de aprobación. El registro de pruebas del proyecto todavía indica que el uso general en Windows está pendiente de prueba. Solo documenta una prueba con ventanas de prueba. En nuestra prueba no evaluamos los controles de pausa y detención ni probamos una tarea larga.
 - **Un problema que el proyecto no registra:** la solicitud en portugués no se convirtió en una acción ("abra o Bloco de Notas" solo devolvió instrucciones). En el código de la 0.9.1 no encontramos ninguna regla en portugués.
 - **El kit en Python**, que sirve para cualquier agente: la comparación de 7 proyectos, las 5 preguntas antes de hacer clic, la puntuación de 0 a 10 del repositorio y las respuestas esperadas de la prueba de voz.
 - **El análisis del código con archivo y línea**, incluso donde la documentación del proyecto y el código no coinciden.
@@ -138,7 +138,7 @@ Hay dos opciones. **Instalador listo para usar** (Mac y Windows): descárgalo en
 | Mac (`Hover-macOS.dmg`) | el proyecto indica que está firmado y aprobado por Apple | el archivo coincide con el código de verificación publicado (SHA-256) y con la certificación de procedencia de GitHub |
 | Windows (`x64-setup.exe` y `arm64-setup.exe`) | no tiene firma: Windows puede mostrar un aviso de "editor desconocido" o bloquearlo | ambos coinciden con sus códigos SHA-256 y con la certificación de GitHub |
 
-No abrimos ni instalamos esos archivos. Si Windows bloquea el instalador, deja la protección activada y compila desde el código fuente.
+No abrimos ni instalamos esos archivos. Para verificar tu descarga, sigue las instrucciones de [app/docs/RELEASES.md](app/docs/RELEASES.md). Si Windows bloquea el instalador, deja la protección activada y compila desde el código fuente.
 
 | | Mac (14 o posterior) | Windows 10 y 11 | Linux |
 |---|---|---|---|
@@ -198,12 +198,13 @@ No abrimos ni instalamos esos archivos. Si Windows bloquea el instalador, deja l
 1. En Ubuntu o Debian, ejecuta:
    ```sh
    sudo apt-get install -y build-essential pkg-config file curl \
-     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils
+     libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xdg-utils \
+     grim at-spi2-core
    ```
    Para Fedora y Arch, consulta la lista en [app/docs/LINUX.md](app/docs/LINUX.md).
 2. Instala Node.js 24+ y Rust. Luego ejecuta los mismos comandos `git clone`, `npm ci` y `npm run dev`.
 3. En Linux deberían funcionar la conversación con el modelo, la memoria, la búsqueda, Studio y el puente MCP, aunque todavía no se ha comprobado. El atajo global solo funciona en X11 (no en Wayland).
-4. **Para que Hover haga clic y escriba:** usa Hyprland 0.55 o una versión posterior, inicia Hover con `HOVER_HYPRLAND_CONTROL=1 npm run dev` y ten instalado `at-spi2-core` (y `grim` para las capturas de pantalla). El proyecto solo hizo pruebas con ventanas de prueba, así que usa una sesión separada. En los demás entornos, Hover no puede leer ni controlar otras ventanas.
+4. **Para que Hover haga clic y escriba:** usa Hyprland 0.55 o una versión posterior e inicia Hover con `HOVER_HYPRLAND_CONTROL=1 npm run dev`. El proyecto solo hizo pruebas con ventanas de prueba, así que usa una sesión separada. En los demás entornos, Hover no puede leer ni controlar otras ventanas.
 
 **Para verificar qué detecta Hover** sin abrir la app, ejecuta `cargo run --manifest-path src-rust/Cargo.toml --bin reflexdesk -- doctor` en la carpeta `app/`. El comando lista los modelos, las claves y los servidores locales que encontró.
 
@@ -214,11 +215,13 @@ No abrimos ni instalamos esos archivos. Si Windows bloquea el instalador, deja l
    - **Clave de API** de OpenAI, Anthropic, Google u OpenRouter, o un modelo local (Ollama, LM Studio). Los modelos locales pequeños tienen dificultades para planificar.
    - **Device only** mantiene las solicitudes al modelo en tu equipo.
 2. **Abre la barra.** En Mac, presiona <kbd>Option</kbd> + <kbd>Espacio</kbd>. En Windows y Linux, presiona <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Espacio</kbd>. Si otro programa ya usa el atajo, cámbialo con `HOVER_SHORTCUT="Ctrl+Shift+H"` o haz clic en el ícono de la barra de menús (en Windows, la bandeja del sistema).
-3. **Primera solicitud:** Para tu primera solicitud, usa el modo Seguridad (Safety en la app). En Mac, pide "Open Notes" y luego "escribe hola". En Windows y Linux, empieza con una pregunta por escrito. Antes de enviar, comprar, eliminar o cambiar el acceso, aparece una tarjeta y tienes 45 segundos para aprobar o cancelar la acción.
-4. **Controles de pausa y detención (disponibles en Mac, con código sin verificar en Windows y solo en la versión preliminar de Hyprland en Linux):** mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea. Desde la versión 0.9.0, estos controles también funcionan mientras Hover decide qué hacer. Si Hover se pone en pausa después de que apruebes la acción, elige Resume dentro de los 45 segundos. Hover vuelve a verificar el objetivo antes de actuar. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.
+3. **Primera solicitud:** Para tu primera solicitud, usa el modo Seguridad (Safety en la app). En Mac, pide "Open Notes" y luego "type hello" (haz la solicitud en inglés: en nuestra prueba, la solicitud en portugués no se convirtió en una acción). En Windows y Linux, empieza con una pregunta por escrito. Antes de enviar, comprar, eliminar o cambiar el acceso, aparece una tarjeta y tienes 45 segundos para aprobar o cancelar la acción.
+4. **Controles de pausa y detención (disponibles en Mac, con código sin verificar en Windows y solo en la versión preliminar de Hyprland en Linux):** mover el mouse o escribir pone en pausa a Hover. Presionar Esc dos veces seguidas rápidamente detiene la tarea. Desde la versión 0.9.0, el botón de detener y la opción de presionar Esc dos veces también funcionan mientras Hover decide qué hacer. Si Hover se pone en pausa después de que apruebes la acción, elige Resume dentro de los 45 segundos. Hover vuelve a verificar el objetivo antes de actuar. Las ventanas de incógnito están bloqueadas de forma predeterminada, pero puedes desactivar ese bloqueo. El administrador de contraseñas y el campo de contraseña están siempre bloqueados.
 5. **Haz tareas más complejas en Console.** Puedes buscar en la web (requiere una clave de Firecrawl), exportar una tabla o generar una imagen en Studio (requiere una clave de Google AI Studio).
-6. **Usa la voz si quieres.** Puedes usar Fish Audio (con una clave de Fish) o Gemini Live (con una clave de Google). Sin clave, puedes seguir usando Hover por texto. Usa audífonos. Antes de la llamada, puedes probar el micrófono. En la barra, mantén presionado **Hold to talk** para hablar y
-   suéltalo para silenciar el micrófono.
+6. **Usa la voz si quieres.** Puedes usar Fish Audio (con una clave de Fish) o Gemini Live (con una clave de Google). Sin clave, puedes seguir usando Hover por texto.
+   Usa audífonos. Antes de la llamada, puedes probar el micrófono. Para usar el botón que mantienes presionado
+   para hablar (**Hold to talk**), activa primero **Start calls muted** en **Connections > Voice** y guarda el cambio. Si no lo haces,
+   la llamada empieza con el micrófono activado.
 7. **Guarda un flujo.** Después de completar con éxito una tarea dos veces, Hover te ofrece guardarla («Guarda este flujo como Titulares del día»). Hover te guía en los pasos siguientes y requiere tu aprobación para cada acción que la necesite. Aún no se ha medido si esto ahorra tiempo.
 8. **Conecta tu agente a Hover (opcional).** **Connections > Integrations > Local bridge > Start bridge** conecta Claude Code, Codex o VS Code con las herramientas de Hover. Cada acción en pantalla que soliciten requiere tu aprobación.
    Hay una opción que viene desactivada y permite omitir la tarjeta en los pasos de rutina del modo YOLO. Déjala desactivada.
