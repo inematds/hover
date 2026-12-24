@@ -112,6 +112,28 @@ La carpeta `app/` contiene el código del proyecto original, con dos correccione
 
 **En qué va adelante el proyecto original:** instaladores, control en Linux, uso desde el celular, voz y pruebas automáticas de la app con cada cambio.
 
+## Qué incluye el kit
+
+Este kit te ayuda a entender cómo funciona Hover por dentro, compararlo con Skydive y otros 5 proyectos abiertos y decidir, antes de instalarlo, si te sirve para lo que necesitas. Para eso, recibes lo siguiente:
+
+**Las piezas principales**
+
+- **[Análisis de Hover en portugués](ANALISE.md)**: explica cómo decide dónde hacer clic, qué frenos tiene, qué información sale de tu computadora y qué riesgos hay. Indica de qué archivo del código sale cada dato.
+- **[Comparador de proyectos](kit/comparar.py)**: muestra cuáles de los 7 proyectos son compatibles con tu sistema y tu suscripción, cuáles hacen lo que necesitas y qué le falta a cada uno.
+- **[Armador de componentes](kit/montar.py)**: indica qué usar para el cerebro, el clic, la voz, la búsqueda y la imagen, cómo se cobra cada componente y qué información sale de tu computadora.
+- **[Filtro de las 5 preguntas](kit/portao.py)**: revisa la descripción de una acción del agente y responde con una de tres opciones: permitir, preguntar o bloquear. Sirve como freno adicional, con alcance limitado.
+- **[Flujos guardados](kit/fluxos.py)**: guarda los pasos de una tarea tras 2 ejecuciones correctas y rechaza los que parecen contener una contraseña, una clave o un número de tarjeta.
+- **[Prueba de voz](kit/testevoz.py)**: incluye 5 frases de prueba y revisa el registro de la conversación de tu agente para comprobar qué funcionó y qué falló.
+- **[Rayos X del repositorio](kit/raiox.py)**: puntúa del 0 al 10 el código de un agente que ya descargaste. La puntuación mide qué tan fácil es verificar el código y se limita a ese criterio.
+
+**Qué más incluye**
+
+- **[Código de Hover](app/)**: incluye una copia del código abierto de Hover con licencia MIT y dos correcciones que hicimos para Windows. El kit no instala Hover.
+- **[Comparación detallada (en portugués)](COMPARACAO.md)**: muestra, proyecto por proyecto, lo que encontramos en el código de Hover y de otros 5 proyectos abiertos, con un punto fuerte y un punto débil de cada uno.
+- **[Playbook con una instrucción lista para usar (en portugués)](PLAYBOOK.md)**: te enseña a armar el kit en 9 pasos desde una carpeta vacía e incluye un texto para pegar en Claude Code o Codex.
+- **[Ejemplos listos para usar](exemplos/)**: incluye una compra, una página con una orden oculta para la IA y un registro de voz para que veas cómo responde el kit.
+- **[Pruebas del kit](tests/)**: comprueba con 66 pruebas automatizadas si las herramientas del kit siguen las reglas. Las pruebas cubren solo las herramientas del kit.
+
 ## El proceso, de principio a fin (9 pasos)
 
 🧠 = tú · ⚙️ = script del kit (sin IA, sin internet) · 🤖 = tu IA trabajando por ti

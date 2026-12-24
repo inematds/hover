@@ -114,6 +114,28 @@ The `app/` folder contains the original project's code, with two Windows fixes f
 
 **Where the original project is ahead:** installers, Linux desktop control, phone support, voice, and automatic app testing with every change.
 
+## What’s in the kit
+
+This kit helps you understand how Hover works, compare it with Skydive and five other open-source projects, and decide whether it fits your needs before installing it. Here’s what you get:
+
+**The main pieces**
+
+- **[Hover analysis in Portuguese](ANALISE.md)**: explains how Hover decides what to click, what safeguards it uses, what data leaves your computer, and what risks to consider, with references to the code.
+- **[Compare tool](kit/comparar.py)**: shows which of the seven projects fit your operating system, your subscription, and what you want to do, and what each project is missing.
+- **[Build tool](kit/montar.py)**: suggests what to use for the AI brain, clicking, voice, search, and images, and shows how each component is priced and what data leaves your computer.
+- **[Five-question gate](kit/portao.py)**: checks the description of an agent action and returns one of three decisions: allow, ask, or block. It's an extra safeguard with no guarantees.
+- **[Saved workflows](kit/fluxos.py)**: saves the steps of a task after two successful runs and rejects workflows that appear to contain a password, key, or credit card number.
+- **[Voice test](kit/testevoz.py)**: provides five spoken test prompts and checks your agent's conversation log to see which tests passed and which failed.
+- **[Repository X-ray](kit/raiox.py)**: scores the code of an agent you've already downloaded on a scale of 0 to 10 based on how easy it is to verify. The score doesn't measure safety.
+
+**What’s included**
+
+- **[Hover source code](app/)**: includes a copy of Hover’s open-source code under the MIT license, with two Windows fixes we made. The kit doesn't install Hover.
+- **[Detailed comparison (in Portuguese)](COMPARACAO.md)**: shows what we found in the code for Hover and five other open-source projects, with a strength and a weakness for each.
+- **[Playbook with a ready-to-use prompt (in Portuguese)](PLAYBOOK.md)**: walks you through building the kit from an empty folder in nine steps and includes a prompt you can paste into Claude Code or Codex.
+- **[Ready-to-use examples](exemplos/)**: includes a purchase, a page with a hidden instruction for the AI, and a voice conversation log so you can see how the kit responds.
+- **[Kit tests](tests/)**: uses 66 automated tests to check whether the kit’s tools follow the rules. Hover is outside the scope of these tests.
+
 ## The process from start to finish (9 steps)
 
 🧠 = you · ⚙️ = kit script (no AI or internet) · 🤖 = your AI working for you

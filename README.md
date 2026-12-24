@@ -112,6 +112,28 @@ A pasta `app/` é o código deles, com duas correções nossas para o Windows e 
 
 **Onde eles estão na frente:** instaladores, controle no Linux, celular, voz e o teste automático do app a cada mudança.
 
+## O que vem no kit
+
+Este kit serve para você entender o Hover por dentro, comparar com o Skydive e mais 5 projetos abertos e decidir, antes de instalar, se ele combina com o seu caso. Para isso, você recebe:
+
+**As peças principais**
+
+- **[Análise do Hover em português](ANALISE.md)**: explica como ele decide cada clique, quais freios tem, o que sai do computador e os riscos, com a fonte no código.
+- **[Comparador de projetos](kit/comparar.py)**: mostra quais dos 7 projetos atendem o seu sistema, a sua assinatura e o que você quer, e o que falta em cada um.
+- **[Montador de peças](kit/montar.py)**: indica o que usar para cérebro, clique, voz, pesquisa e imagem, com o tipo de custo e o que sai do computador.
+- **[Portão das 5 perguntas](kit/portao.py)**: confere a descrição de uma ação do agente e responde: permitir, perguntar ou bloquear. É um freio a mais, não garantia.
+- **[Fluxos salvos](kit/fluxos.py)**: guarda os passos de uma tarefa que deu certo 2 vezes e recusa os que parecem ter senha, chave ou número de cartão.
+- **[Teste de voz](kit/testevoz.py)**: traz 5 falas de teste e confere, no registro da conversa do seu agente, o que passou e o que falhou.
+- **[Raio-x de repositório](kit/raiox.py)**: dá nota de 0 a 10 para o código de um agente já baixado. Mede se dá para conferir, não se é seguro.
+
+**O que vem junto**
+
+- **[Código do Hover](app/)**: traz a cópia do código aberto do Hover, licença MIT, com duas correções nossas para o Windows. O kit não o instala.
+- **[Comparação detalhada](COMPARACAO.md)**: mostra, projeto por projeto, os fatos lidos no código do Hover e de mais 5 abertos, com ponto forte e ponto fraco.
+- **[Playbook com pedido pronto](PLAYBOOK.md)**: ensina a montar o kit da pasta vazia, em 9 passos, com um texto para colar no Claude Code ou no Codex.
+- **[Exemplos prontos](exemplos/)**: traz uma compra, uma página com ordem escondida para a IA e um registro de voz, para você ver o kit respondendo.
+- **[Testes do kit](tests/)**: confere com 66 testes automáticos se as ferramentas do kit seguem as regras. Não testa o Hover.
+
 ## O processo, do início ao fim (9 passos)
 
 🧠 = você · ⚙️ = script do kit (sem IA, sem internet) · 🤖 = a sua IA trabalhando por você
