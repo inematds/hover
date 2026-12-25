@@ -112,6 +112,14 @@ La carpeta `app/` contiene el código del proyecto original, con dos correccione
 
 **En qué va adelante el proyecto original:** instaladores, control en Linux, uso desde el celular, voz y pruebas automáticas de la app con cada cambio.
 
+## Cuánto cuesta
+
+La guía, el kit y el código de Hover son gratis. Para usar Hover, eliges la IA: la suscripción a ChatGPT o Claude que ya tienes, una clave de API, que puede tener cobro por uso, o un modelo en tu computadora. La voz y la búsqueda son opcionales y se pagan por uso: revisa el precio en el sitio oficial.
+
+- **🧠 IA:** Explicar el kit y guiar la instalación. En Hover, la IA planifica y escribe cada pedido. Con la suscripción, todo eso gasta el límite de tu plan.
+- **⚙️ Programa, sin IA:** Las seis herramientas del kit y las pruebas se ejecutan en tu computadora, sin IA y sin internet. El programa de Hover también es gratis.
+- **🔌 Servicio externo:** Opcionales, con tu propia clave: Google (clics, voz e imagen), Fish Audio (voz), Firecrawl (búsqueda) y otras API de IA. Pueden tener cobro por uso.
+
 ## Qué incluye el kit
 
 Este kit te ayuda a entender cómo funciona Hover por dentro, compararlo con Skydive y otros 5 proyectos abiertos y decidir, antes de instalarlo, si te sirve para lo que necesitas. Para eso, recibes lo siguiente:

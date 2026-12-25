@@ -716,6 +716,28 @@
 </div>
 </div></section>
 
+<section id="custos"><style>#custos .cu-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:24px}#custos .cu-c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}#custos .cu-c h3{margin:0 0 8px;font-size:1.05rem}#custos .cu-c p{margin:0;color:var(--mut)}#custos .cu-t{margin-top:24px;border:1px solid var(--line);border-radius:14px;overflow:hidden}#custos table{width:100%;min-width:0;border-collapse:collapse;margin:0}#custos th,#custos td{text-align:left;vertical-align:top;padding:12px 14px;border:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}#custos tr:last-child td{border-bottom:0}#custos td:nth-child(n+3){color:var(--mut)}#custos .cu-n{margin-top:16px;color:var(--mut)}@media(max-width:640px){#custos tr:first-child{display:none}#custos tr{display:block;padding:12px 14px;border-bottom:1px solid var(--line)}#custos tr:last-child{border-bottom:0}#custos td{display:block;padding:2px 0;border:0}#custos td:first-child{font-weight:700}#custos td:nth-child(n+3)::before{content:attr(data-l) ': ';font-weight:600}}#custos code{display:inline-block;max-width:100%;overflow-wrap:anywhere}</style><div class="wrap">
+<p class="kicker">How much it costs</p>
+<h2>What’s free and what uses AI</h2>
+<p class="sub">The guide, the kit, and Hover’s code are free. To use Hover, you choose the AI: the ChatGPT or Claude subscription you already have, an API key, which may be billed by usage, or a model on your computer. Voice and search are optional and billed by usage: check the price on the official website.</p>
+<div class="cu-g">
+<div class="cu-c"><h3>🧠 AI</h3><p>Explaining the kit and guiding you through installation. In Hover, the AI plans and writes each request. With a subscription, all of this counts against your plan’s limit.</p></div>
+<div class="cu-c"><h3>⚙️ Software, no AI</h3><p>The kit’s six tools and the tests run on your computer, with no AI and no internet. The Hover app is free too.</p></div>
+<div class="cu-c"><h3>🔌 External service</h3><p>Optional, with your own key: Google (clicks, voice, and images), Fish Audio (voice), Firecrawl (search), and other AI APIs. They may be billed by usage.</p></div>
+</div>
+<div class="cu-t"><table>
+<tr><th>Step</th><th>Who does it</th><th>What it uses</th><th>Where to change the model</th></tr>
+<tr><td data-l="Step">Paste the ready-made prompt so the AI can explain the kit and guide you</td><td data-l="Who does it">🧠 AI from your subscription</td><td data-l="What it uses">your plan’s limit</td><td data-l="Where to change the model">the model in the open session</td></tr>
+<tr><td data-l="Step">Compare the projects, put the pieces together, and run the X-ray</td><td data-l="Who does it">⚙️ the kit’s program</td><td data-l="What it uses">nothing</td><td data-l="Where to change the model">doesn’t use a model</td></tr>
+<tr><td data-l="Step">Use Hover with your ChatGPT or Claude subscription</td><td data-l="Who does it">🧠 AI from your subscription</td><td data-l="What it uses">your plan’s limit</td><td data-l="Where to change the model"><code>codex_model</code> or <code>claude_model</code></td></tr>
+<tr><td data-l="Step">Use Hover with an API key or a local model instead of a subscription</td><td data-l="Who does it">🔌 API or a model on your computer</td><td data-l="What it uses">an API may be billed by usage; local, nothing</td><td data-l="Where to change the model"><code>openai_model</code>, <code>anthropic_model</code>, <code>compatible_model</code>, or <code>local_model</code></td></tr>
+<tr><td data-l="Step">Turn on Google’s decider, which helps choose each click (optional)</td><td data-l="Who does it">🔌 Google API</td><td data-l="What it uses">may be billed by usage</td><td data-l="Where to change the model">hardcoded</td></tr>
+<tr><td data-l="Step">Talk by voice (optional)</td><td data-l="Who does it">🔌 Fish Audio or Google</td><td data-l="What it uses">may be billed by usage</td><td data-l="Where to change the model"><code>voice</code></td></tr>
+<tr><td data-l="Step">Search the web through Hover (optional)</td><td data-l="Who does it">🔌 Firecrawl</td><td data-l="What it uses">may be billed by usage</td><td data-l="Where to change the model">doesn’t use a model</td></tr>
+</table></div>
+<p class="cu-n">Hover comes set to use the Google API: to use your subscription, change the execution model in the app’s connections. With some voice options, the open connection is billed even when muted.</p>
+</div></section>
+
 <section id="precisa"><div class="wrap">
 <p class="kicker">Before you install</p>
 <h2>What you need and what the kit doesn’t promise</h2>

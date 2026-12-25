@@ -114,6 +114,14 @@ The `app/` folder contains the original project's code, with two Windows fixes f
 
 **Where the original project is ahead:** installers, Linux desktop control, phone support, voice, and automatic app testing with every change.
 
+## How much it costs
+
+The guide, the kit, and Hover’s code are free. To use Hover, you choose the AI: the ChatGPT or Claude subscription you already have, an API key, which may be billed by usage, or a model on your computer. Voice and search are optional and billed by usage: check the price on the official website.
+
+- **🧠 AI:** Explaining the kit and guiding you through installation. In Hover, the AI plans and writes each request. With a subscription, all of this counts against your plan’s limit.
+- **⚙️ Software, no AI:** The kit’s six tools and the tests run on your computer, with no AI and no internet. The Hover app is free too.
+- **🔌 External service:** Optional, with your own key: Google (clicks, voice, and images), Fish Audio (voice), Firecrawl (search), and other AI APIs. They may be billed by usage.
+
 ## What’s in the kit
 
 This kit helps you understand how Hover works, compare it with Skydive and five other open-source projects, and decide whether it fits your needs before installing it. Here’s what you get:
