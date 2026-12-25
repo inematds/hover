@@ -38,6 +38,8 @@ Full guide: **https://inematds.github.io/hover/guia/en/**
 
 🎬 Vídeo: https://www.youtube.com/watch?v=Qx4TcutqazY
 
+🎬 Vídeo: https://www.youtube.com/watch?v=CH-WsVM771E
+
 Build from scratch: [PLAYBOOK.md](PLAYBOOK.md)
 
 ## Prompt to paste into your AI

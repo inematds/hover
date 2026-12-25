@@ -38,6 +38,8 @@ Guia completo: **https://inematds.github.io/hover/guia/**
 
 🎬 Vídeo: https://www.youtube.com/watch?v=Qx4TcutqazY
 
+🎬 Vídeo: https://www.youtube.com/watch?v=CH-WsVM771E
+
 Construir do zero: [PLAYBOOK.md](PLAYBOOK.md)
 
 ## Pedido para colar na sua IA

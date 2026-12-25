@@ -38,6 +38,8 @@ Guía completa: **https://inematds.github.io/hover/guia/es/**
 
 🎬 Vídeo: https://www.youtube.com/watch?v=Qx4TcutqazY
 
+🎬 Vídeo: https://www.youtube.com/watch?v=CH-WsVM771E
+
 Construir desde cero: [PLAYBOOK.md](PLAYBOOK.md)
 
 ## Solicitud para pegar en tu IA
